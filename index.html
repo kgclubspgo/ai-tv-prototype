@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI TV 프로토타입</title>
+<meta name="claude:search" content="화면을 가득 채우는 스마트 TV UX 프로토타입. 화면 속 리모컨이나 키보드로 전원을 켜 홈에 들어가고 지문을 대면 내 프로필로 바뀐다. 시청, 음악, 패밀리, 추천을 오간다. 리모컨은 화면 위에 떠 있어 끌어서 옮긴다. 드라마 재생 중 AI 키로 장소와 가방을 물으면 하프 뷰로 답하고 지문 결제까지 이어지며, 끄면 가족 사진과 사람 인식 인사가 나온다. 파랑에서 분홍으로 번지는 배경 위의 투명한 유리 디자인. Interactive smart TV UI mockup with a remote.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc4e8"/><stop offset=".55" stop-color="#fbe3cf"/></linearGradient>
+<linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe39a"/><stop offset="1" stop-color="#f2a04e"/></linearGradient>
+<linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
+<linearGradient id="gR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="gT" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#4b8fc4" stop-opacity=".85"/><stop offset=".6" stop-color="#a99bd6" stop-opacity=".85"/><stop offset="1" stop-color="#eda3b0" stop-opacity=".9"/></linearGradient>
+<linearGradient id="gLane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c8b4"/><stop offset="1" stop-color="#a8978a"/></linearGradient>
+<linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fadc4"/><stop offset="1" stop-color="#b5d5d8"/></linearGradient>
+<linearGradient id="gCoat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6ecd9"/><stop offset="1" stop-color="#d9c5a2"/></linearGradient>
+<linearGradient id="gSpace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#255468"/></linearGradient>
+</defs></svg>
+<main id="tv" aria-label="TV 화면">
+  <div id="screen"></div>
+  <div id="ask" hidden></div>
+  <div id="vol" aria-hidden="true"><i><b></b></i><span></span></div>
+  <div id="toast" role="status"></div>
+</main>
+<aside id="remote" class="float" aria-label="리모컨">
+  <div class="body"></div>
+  <button data-k="vup" class="side l" style="top:10.7rem;height:3.9rem" aria-label="음량 높이기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></span></button>
+  <button data-k="vdown" class="side l low" style="top:14.6rem;height:3.9rem" aria-label="음량 낮추기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span></button>
+  <button data-k="power" class="side r one" style="top:11.4rem;height:5rem" aria-label="전원 및 지문 인식"><i></i><span class="pf"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"/></svg><b class="fp"></b></span></button>
+  <div class="pad">
+    <button data-k="up" aria-label="위"><svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button>
+    <button data-k="left" aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></svg></button>
+    <button data-k="ok" aria-label="확인">OK</button>
+    <button data-k="right" aria-label="오른쪽"><svg viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></svg></button>
+    <button data-k="down" aria-label="아래"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+  </div>
+  <i class="dot"></i>
+  <button data-k="back" class="k" style="left:1.35rem;top:15.7rem" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M8 5 3.5 9 8 13M3.5 9H16a4.5 4.5 0 0 1 0 9h-4"/></svg></button>
+  <button data-k="guide" class="k" style="right:1.35rem;top:15.7rem" aria-label="가이드"><svg viewBox="0 0 24 24"><path d="M3 5h5M11 5h10M3 9.5h5M11 9.5h10"/><text x="12" y="20.5" text-anchor="middle">GUIDE</text></svg></button>
+  <button data-k="ai" class="k ai" aria-label="AI"><svg viewBox="0 0 48 48"><path d="M12 24.500C4.500 17 10 7 17 7C21 7 23 11 35.500 26.500C40 33 37.500 41 32 41S25.500 35 29 31.500L36 24.500C43.500 17 38 7 31 7C27 7 25 11 12.500 26.500C8 33 10.500 41 16 41S22.500 35 19 31.500Z"/></svg></button>
+  <button data-k="home" class="k" style="left:1.35rem;top:20.9rem" aria-label="홈"><svg viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.500 7.500M6 9.500V20h4v-5h4v5h4V9.500"/></svg></button>
+  <button data-k="num" class="k" style="right:1.35rem;top:20.9rem" aria-label="숫자 키"><svg viewBox="0 0 24 24"><text class="n" x="12" y="12" text-anchor="middle">123</text><path d="M6 17h.01M12 17h.01M18 17h.01" stroke-width="3"/></svg></button>
+  <em style="left:12.6rem;top:19.65rem">LIST</em><em style="left:8rem;top:22.7rem" class="b">AI</em><em style="left:12.6rem;top:24.9rem">AD/SAP</em>
+  <div class="grip"><span>리모컨</span><button data-k="hide" aria-label="리모컨 접기 또는 펼치기"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg></button></div>
+</aside>
+<aside id="menu" class="float" aria-label="시연 메뉴">
+  <i class="dots" title="끌어서 옮기기"></i>
+  <p id="hint" aria-live="polite"></p>
+  <button data-k="person">사람 다가오기</button>
+  <button data-k="reset">처음부터</button>
+</aside>
+<aside id="bubble" class="float"><button type="button" aria-label="테스트 의견" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-5 0-8.5 3.1-8.5 7.2 0 2.4 1.2 4.4 3.2 5.7L6 20.5l4-2.3c.6.1 1.3.2 2 .2 5 0 8.5-3.1 8.5-7.2S17 4 12 4z"/><path d="M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01" stroke-width="2.3"/></svg><b id="ncount" hidden></b></button></aside>
+<section id="notes" hidden aria-label="테스트 의견">
+  <header><h2>테스트 의견</h2><button type="button" id="nclose" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <form id="nform">
+    <textarea id="ntext" rows="3" maxlength="2000" placeholder="써 보고 느낀 점을 남겨 주세요" aria-label="의견"></textarea>
+    <div><input id="nname" maxlength="30" placeholder="이름 (선택)" aria-label="이름" autocomplete="off"><button id="nsave">저장</button></div>
+  </form>
+  <p id="nmsg" role="status" hidden></p>
+  <p id="nempty">글을 불러오는 중이에요.</p>
+  <ul id="nlist"></ul>
+</section>
+<input type="file" id="photos" accept="image/*" multiple hidden>
+<script src="art.js"></script>
+<script src="app.js"></script>
+<script src="notes.js"></script>
+</body>
+</html>
