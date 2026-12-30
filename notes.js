@@ -37,7 +37,7 @@ function packStore(db) {
   };
 }
 
-/* 깃허브 페이지에서는 Firebase 실시간 데이터베이스에 쌓인다. 보기, 쓰기, 답변, 반응은 누구나, 리젝, 해결, 삭제는 주인 계정만. 답변과 반응은 그 글 안에 담긴다. 권한은 Firebase의 규칙이 지킨다 */
+/* 깃허브 페이지에서는 Firebase 실시간 데이터베이스에 쌓인다. 보기, 쓰기, 답변은 누구나, 반응, 리젝, 해결, 삭제는 주인 계정만. 답변과 반응은 그 글 안에 담긴다. 권한은 Firebase의 규칙이 지킨다 */
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const shared = location.hostname.endsWith('.github.io') || local && new URLSearchParams(location.search).has('fb');
 const FB = {databaseURL: 'https://ai-tv-prototype-9be4b-default-rtdb.firebaseio.com', authDomain: 'ai-tv-prototype-9be4b.firebaseapp.com', projectId: 'ai-tv-prototype-9be4b', apiKey: 'AIzaSyCoc5qKYkdsH9YQyfdjju9sA29q9MhEJyI'};
@@ -62,7 +62,7 @@ function fireStore() {
       es.addEventListener('put', on(false)); es.addEventListener('patch', on(true)); es.onerror = () => { if (es.readyState === 2 && !got) fail(); };
     },
     add: d => send(at(), 'POST', {...d, at: now}), status: async (id, status) => send(at('/' + id, await mine()), 'PATCH', {status}), del: async id => send(at('/' + id, await mine()), 'DELETE'),
-    reply: (id, d) => send(at(`/${id}/replies`), 'POST', {...d, at: now}), react: (id, key, on) => send(at(`/${id}/reacts/${key}`), on ? 'PUT' : 'DELETE', on || undefined),
+    reply: (id, d) => send(at(`/${id}/replies`), 'POST', {...d, at: now}), react: async (id, key, on) => send(at(`/${id}/reacts/${key}`, await mine()), on ? 'PUT' : 'DELETE', on || undefined),
     unreply: async (id, ids) => { const a = await mine(); for (const r of ids) await send(at(`/${id}/replies/${r}`, a), 'DELETE'); }
   };
 }
@@ -74,11 +74,13 @@ const when = t => new Date(t).toLocaleString('ko-KR', {month: 'long', day: 'nume
 const shut = el => { if (!el) return; const o = el.querySelector(':scope>.nopt'), d = el.querySelector(':scope>.nact [data-s=del],:scope>.nbar [data-s=del]'); if (o) { o.setAttribute('aria-expanded', false); el.querySelector(':scope>.nact').hidden = true; } d.textContent = '삭제'; delete el.dataset.sure; };
 const place = (ul, li, prev) => { const at = prev ? prev.nextSibling : ul.firstChild; if (at !== li) ul.insertBefore(li, at); return li; };
 
+/* 따봉과 넵은 관리자만 누른다. 남긴 반응은 누구에게나 보인다 */
+const lock = () => { const g = box.classList.contains('guest'); list.querySelectorAll('[data-e]').forEach(b => b.disabled = g); };
 /* 글 하나 또는 답변 하나. note는 글 번호, rid는 답변 번호(글이면 없음) */
 function row(note, rid) {
   const li = document.createElement('li'), key = rid || note; li.className = rid ? 'nrep' : 'nitem';
   li.innerHTML = `<div class="nb"><p></p><small></small></div>${rid ? '' : '<button type="button" class="nopt" aria-expanded="false">옵션</button><span class="nact" hidden><button type="button" data-s="rejected">리젝</button><button type="button" data-s="resolved">해결</button><button type="button" data-s="del">삭제</button></span>'}
-    <div class="nbar">${Object.entries(EMO).map(([k, [n, e]]) => `<button type="button" data-e="${k}" aria-label="${n}" aria-pressed="false">${e}<b></b></button>`).join('')}<button type="button" class="nre">답변</button>${rid ? '<button type="button" class="ndel" data-s="del">삭제</button>' : ''}</div><ul class="nsub"></ul>`;
+    <div class="nbar">${Object.entries(EMO).map(([k, [n, e]]) => `<button type="button" class="no" data-e="${k}" aria-label="${n}" aria-pressed="false">${e}<b></b></button>`).join('')}<button type="button" class="nre">답변</button>${rid ? '<button type="button" class="ndel" data-s="del">삭제</button>' : ''}</div><ul class="nsub"></ul>`;
   li.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || b.closest('li') !== li || b.closest('form') || li.busy) return;
     if (b.className === 'nopt') { const on = li.querySelector('.nact').hidden; rows.forEach(shut); if (on) { b.setAttribute('aria-expanded', true); li.querySelector('.nact').hidden = false; } return; }
@@ -87,7 +89,7 @@ function row(note, rid) {
     if (s === 'del' && !li.dataset.sure) { li.dataset.sure = 1; b.textContent = '한 번 더 누르면 삭제'; return; }
     li.busy = true; say('');
     try {
-      if (k) await db.react(note, `${key}~${k}~${who}`, b.getAttribute('aria-pressed') !== 'true');
+      if (k) { await db.react(note, `${key}~${k}~${who}`, b.getAttribute('aria-pressed') !== 'true'); }
       else if (s === 'del') { await (rid ? db.unreply(note, [rid, ...li.kids]) : db.del(note)); text.focus({preventScroll: true}); }
       else { await db.status(note, li.dataset.s === s ? 'open' : s); shut(li); li.querySelector('.nopt').focus(); }
     } catch (x) { say(why(x)); }
@@ -119,7 +121,7 @@ function draw(notes) {
   const fill = (li, v, tail, reacts, to) => {
     const p = li.querySelector('p'), t = String(v.text ?? ''); p.textContent = t; if (to) { const s = document.createElement('span'); s.textContent = '@' + to + ' '; p.prepend(s); }
     li.querySelector('small').textContent = [v.name || (li.className === 'nitem' ? '요청자 없음' : '이름 없음'), v.at && when(v.at), tail].filter(Boolean).join(' · ');
-    for (const k in EMO) { const all = reacts.filter(r => r[1] === k), b = li.querySelector(`:scope>.nbar [data-e=${k}]`); b.querySelector('b').textContent = all.length || ''; b.setAttribute('aria-pressed', all.some(r => r[2] === who)); b.setAttribute('aria-label', `${EMO[k][0]} ${all.length}개`); }
+    for (const k in EMO) { const all = reacts.filter(r => r[1] === k), b = li.querySelector(`:scope>.nbar [data-e=${k}]`); b.querySelector('b').textContent = all.length || ''; b.classList.toggle('no', !all.length); b.setAttribute('aria-pressed', all.some(r => r[2] === who)); b.setAttribute('aria-label', `${EMO[k][0]} ${all.length}개`); }
   };
   for (const [id, v] of notes.sort((a, b) => b[1].at - a[1].at)) {
     const s = LABEL[v.status] ? v.status : 'open', li = get(id), reps = Object.entries(v.replies || {}).filter(([, r]) => typeof r?.text === 'string').sort((a, b) => a[1].at - b[1].at), R = new Map(reps); if (s === 'open') open++;
@@ -136,13 +138,13 @@ function draw(notes) {
     }
   }
   for (const [id, li] of rows) if (!seen.has(id)) { li.remove(); rows.delete(id); }
-  $('#nempty').hidden = notes.length > 0; $('#nempty').textContent = '아직 등록된 요청이 없어요.';
+  lock(); $('#nempty').hidden = notes.length > 0; $('#nempty').textContent = '아직 등록된 요청이 없어요.';
   cnt.textContent = open; cnt.hidden = !open; bub.setAttribute('aria-label', `수정 요청 사항, 확인할 글 ${open}개`);
 }
 
 /* 공개 페이지: 주인이 로그인했을 때만 옵션 버튼이 보인다 */
 function gate() {
-  const b = $('#nown'), set = on => { box.classList.toggle('guest', !on); b.textContent = on ? '로그아웃' : '관리자'; try { on ? localStorage['tv-own'] = 1 : delete localStorage['tv-own']; } catch {} };
+  const b = $('#nown'), set = on => { box.classList.toggle('guest', !on); lock(); b.textContent = on ? '로그아웃' : '관리자'; try { on ? localStorage['tv-own'] = 1 : delete localStorage['tv-own']; } catch {} };
   // 주인인지는 서버에 물어본다. 주소를 이 파일에 적지 않아도 되고, 화면만 고쳐서는 통과하지 못한다
   const check = async a => { me = a.o.currentUser; let ok = false; if (me) { const r = await fetch(`${FB.databaseURL}/owner.json?auth=${await me.getIdToken()}`); ok = r.ok; if (!ok && r.status !== 401 && r.status !== 403) throw 0; if (!ok) { me = null; await a.out(); } } set(ok); return ok; };
   b.hidden = false; set(false);

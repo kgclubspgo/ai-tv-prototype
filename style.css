@@ -320,6 +320,10 @@ dt{color:var(--soft);font-size:1.35rem;line-height:1.4}dd{margin:0;font-weight:6
 #nlist button{padding:.5rem 1.4rem;border-radius:2rem;font-size:max(1.3rem,12px);font-weight:600}
 .nbar{flex:0 0 100%;display:flex;align-items:center;gap:.5rem}#nlist .nbar button{display:flex;align-items:center;gap:.4rem;min-height:max(2.8rem,26px);padding:0 .9rem;background:#fff}#nlist .nbar [aria-pressed=true]{background:#d5def3;color:#23407c}
 .nbar b:empty{display:none}.yep{padding:.1rem .45rem;border-radius:.6rem;background:#ffd24a;color:#3a2c00;font-style:normal;font-size:max(1.1rem,11px);font-weight:750;line-height:1.4}
+/* 버튼은 마우스를 올린 댓글에만 나온다. 이미 남긴 반응은 늘 보인다. 마우스가 없는 기기에서는 늘 보인다 */
+#nlist .nbar .no,#nlist .nbar .nre,#nlist .nbar .ndel{order:1;transition:opacity .15s}#nlist .nbar .nre,#nlist .nbar .ndel{order:2}
+@media(hover:hover){#nlist li:not(:hover,:has(>.nbar :focus-visible),:has(>.nans))>.nbar :is(.no,.nre,.ndel),#nlist li:has(>.nsub:hover):not(:has(>.nans))>.nbar :is(.no,.nre,.ndel){opacity:0}}
+#notes.guest .nbar .no{display:none}#nlist .nbar [data-e]:disabled{color:inherit;cursor:default}
 #nlist .nbar .nre,#nlist .nbar .ndel{background:none;color:var(--soft)}#nlist .nbar .ndel{color:#a3202f}#notes.guest .ndel{display:none}
 .nsub{flex:0 0 100%;display:grid;gap:1.1rem;padding-left:1.4rem;border-left:.2rem solid #141a361f}.nsub:empty{display:none}.nitem>.nsub{margin-top:.6rem}
 .nans{flex:0 0 100%;display:flex;gap:.6rem}.nans input{min-width:0;flex:1;font:inherit;color:inherit;border:0;border-radius:1.2rem;background:#fff;padding:.7rem 1rem}.nans input:first-child{flex:0 0 max(7.6rem,68px)}#nlist .nans button{flex:none;border-radius:1.2rem;background:var(--blue);color:#fff}
