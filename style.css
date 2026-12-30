@@ -3,7 +3,7 @@
 --g:linear-gradient(145deg,#ffffff85,#ffffff33 48%,#ffffff57);--gs:linear-gradient(145deg,#ffffffd9,#ffffffa6 50%,#ffffffbf);--gd:linear-gradient(145deg,#2b3566e6,#141a36e6);
 --rim:inset 0 .12rem .12rem #ffffffe0,inset .1rem 0 .12rem #ffffff70,inset -.08rem -.1rem .14rem #ffffff66,inset 0 -2rem 2.6rem -2rem #ffffff73,0 1.6rem 3.4rem -1.2rem #2c346647;
 /* 고정 비율 무대: TV 120×67.5rem과 그 밖의 리모컨 자리까지 통째로 창에 맞춰 커지고 작아진다. 배치는 바뀌지 않는다 */
-font-size:min(100vw/152,100vh/84);--tx:calc(50vw - 72rem);--ty:calc(50vh - 34.4rem)}
+font-size:min(100vw/158,100vh/87);--tx:calc(50vw - 60rem);--ty:calc(50vh - 40.6rem)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}html{background:#dfe2ea}
 body{font:1.6rem/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);word-break:keep-all}
@@ -16,11 +16,11 @@ h2{font-size:2.3rem;line-height:1.25;font-weight:700;letter-spacing:-.02em}
 svg{display:block}
 /* TV 목업: 벽, 선반, 얇은 테두리, 받침 */
 #set{position:fixed;inset:0;background:radial-gradient(80rem 50rem at calc(var(--tx) + 60rem) calc(var(--ty) + 24rem),#fff,#fff0),linear-gradient(#e6e8ef,#d9dde7)}
-#set::before{content:"";position:absolute;inset:calc(var(--ty) + 73rem) 0 0;background:linear-gradient(#f3f4f8,#dcdfe8 5rem);box-shadow:0 -.1rem 0 #ffffffb3}
-#set i{position:absolute;top:calc(var(--ty) + 68rem);width:9rem;height:5.6rem;background:linear-gradient(#17191f,#3a3e49);clip-path:polygon(44% 0,56% 0,100% 100%,94% 100%,50% 16%,6% 100%,0 100%)}
-#set i:first-child{left:calc(var(--tx) + 17rem)}#set i+i{left:calc(var(--tx) + 94rem)}
-#set b{position:absolute;left:calc(var(--tx) - 1rem);top:calc(var(--ty) - 1rem);width:122rem;height:69.7rem;border-radius:1.4rem;background:#101217;box-shadow:inset 0 0 0 .14rem #474c58,inset 0 0 0 .3rem #1b1e25,0 3.4rem 6rem -2rem #232a4a8c,0 .6rem 1.6rem #232a4a33}
-#tv{position:fixed;left:var(--tx);top:var(--ty);width:120rem;height:67.5rem;border-radius:.5rem;overflow:hidden;background:#0b0d11}
+#set::before{content:"";position:absolute;inset:calc(var(--ty) + 73.2rem) 0 0;background:linear-gradient(#f3f4f8,#dcdfe8 5rem);box-shadow:0 -.1rem 0 #ffffffb3}
+/* 받침: 짙은 윗단, 가운데가 밝은 메탈 아랫단, 바닥선 */
+#set i{position:absolute;left:calc(var(--tx) + 36.3rem);top:calc(var(--ty) + 68rem);width:47.4rem;height:7rem;clip-path:polygon(1% 0,99% 0,99% 48%,100% 100%,0 100%,1% 48%);background:linear-gradient(#1c1d20,#1c1d20) 50% .5rem/8.4rem .45rem no-repeat,linear-gradient(#0000 6.75rem,#22242b 0),linear-gradient(#2b2c31,#303238 2.2rem,#24252a 3rem,#1f2024 3.35rem,#0000 3.4rem),linear-gradient(#0000 3.35rem,#0000001f 3.6rem,#0000 5rem),linear-gradient(90deg,#5b5b60,#66676c 22%,#8b8e98 45%,#9a9eaa 51%,#7e838d 64%,#666a72 80%,#5c5d62)}
+#set b{position:absolute;left:calc(var(--tx) - .5rem);top:calc(var(--ty) - .5rem);width:121rem;height:69rem;border-radius:.35rem;background:linear-gradient(#24272a,#0e0f11 1.2rem 67.8rem,#26282a 68.8rem,#55585a);box-shadow:inset 0 0 0 .1rem #3d4345,0 3rem 6rem -2.4rem #232a4a80,0 .5rem 1.6rem #232a4a2b}
+#tv{position:fixed;left:var(--tx);top:var(--ty);width:120rem;height:67.5rem;border-radius:.1rem;overflow:hidden;background:#0b0d11}
 #screen{position:absolute;inset:0}
 .scr{position:absolute;inset:0;background:linear-gradient(130deg,#ffffff38,transparent 46%),url(bg.png) center/cover;padding:4.5rem 6rem;display:flex;flex-direction:column;overflow:auto;scrollbar-width:none;transition:padding .35s;animation:in .4s ease-out}
 @keyframes in{from{transform:scale(1.02)}}
@@ -38,6 +38,11 @@ svg{display:block}
 .top{display:flex;align-items:center;justify-content:space-between;gap:2rem;margin-bottom:2.8rem}
 .orb{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--ring);position:relative}
 .orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0 9%,#ffffff8c 24%,transparent 52%);box-shadow:inset 0 0 .5rem #ffffffb3}
+/* 홈 버튼이 커지며 열릴 때: 아래에 남는 홈과, 커지는 유리 면 */
+.under,.under *,.over,.over *{animation:none!important;pointer-events:none}
+.skin{position:absolute;z-index:2;overflow:hidden;background:var(--gs);box-shadow:var(--rim);pointer-events:none}
+.skin>div{position:absolute;left:0;top:0}.skin .pill{display:flex;align-items:center;justify-content:center;gap:.8rem;font-weight:600}
+.skin svg{position:absolute;right:1.7rem;top:1.6rem;width:9.5rem;height:9.5rem}.skin b{position:absolute;left:2.6rem;bottom:2rem;font-size:3rem;font-weight:650;letter-spacing:-.02em}.skin .ico{position:absolute;right:2.6rem;top:2.4rem;width:6.8rem;height:6.8rem;border-radius:1.6rem}
 /* off */
 .off{background:#0b0d11;color:#c7ccd6}
 .off .glare{position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 24%,#ffffff0a 24% 38%,transparent 38% 42%,#ffffff07 42% 47%,transparent 47%)}
@@ -65,8 +70,8 @@ svg{display:block}
 .hello .me{animation:pop .7s cubic-bezier(.2,1.5,.4,1)}.hello .say{animation:rise .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes pop{from{transform:scale(.7)}}@keyframes rise{from{transform:translateY(2.4rem)}}
 .home .say{margin-block:auto 3.4rem;max-width:86rem}
-.home .say h1{font-size:6rem}
-.home .say p{font-size:2.1rem;margin-top:1.4rem}
+.home .say h1{font-size:5.1rem}
+.home .say p{font-size:2.1rem;margin-top:1.4rem;color:#fff;font-weight:500;text-shadow:0 .1rem .8rem #1b3a6673}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem;height:28rem;flex:none;margin-bottom:auto}
 .tile{position:relative;overflow:hidden;border-radius:3.4rem;background:var(--g);box-shadow:var(--rim)}
 .tile:focus{background:var(--gs)}
@@ -102,13 +107,10 @@ svg{display:block}
 .apps{display:grid;grid-template-columns:repeat(9,7.4rem);justify-content:space-between;gap:1.6rem;flex:none}
 .app{height:11.4rem;border-radius:2.6rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:1.5rem;letter-spacing:-.02em;line-height:1.1;gap:.9rem;background:var(--g);box-shadow:var(--rim)}
 .ico{width:6.2rem;height:6.2rem;border-radius:1.5rem;box-shadow:0 .6rem 1.4rem -.5rem #2c346680}
-.sys5{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:1.6rem}
 .app:focus{background:var(--gs)}
-.app:not(.sys),.app:not(.sys):focus{background:none;box-shadow:none}
-.app:not(.sys){white-space:nowrap}.app:not(.sys) .ico{width:7.4rem;height:7.4rem;border-radius:1.8rem;transition:transform .18s,box-shadow .18s}
-.app:not(.sys):focus{transform:none}.app:not(.sys):focus .ico{transform:scale(1.08);box-shadow:0 0 0 .34rem #fff,0 0 0 .46rem #2c346666,0 1.4rem 2.6rem -.6rem #2c346699}
-.app.sys{flex-direction:row;height:5.6rem;gap:1rem;font-weight:550;font-size:1.7rem;letter-spacing:0}
-.app.sys svg{width:2.4rem;height:2.4rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app,.app:focus{background:none;box-shadow:none}
+.app{white-space:nowrap}.app .ico{width:7.4rem;height:7.4rem;border-radius:1.8rem;transition:transform .18s,box-shadow .18s}
+.app:focus{transform:none}.app:focus .ico{transform:scale(1.08);box-shadow:0 0 0 .34rem #fff,0 0 0 .46rem #2c346666,0 1.4rem 2.6rem -.6rem #2c346699}
 /* player */
 .play{padding:0;overflow:hidden}
 #vid{position:absolute!important;inset:0;overflow:hidden;background:#000}
@@ -241,11 +243,17 @@ dt{color:var(--soft);font-size:1.35rem;line-height:1.4}dd{margin:0;font-weight:6
 .float{position:fixed;z-index:20;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .float.drag{cursor:grabbing}.float.drag *{cursor:grabbing}
 /* 리모컨: 흰색 알약 모양 본체. 양옆 여백 1.2rem은 옆면 버튼 자리 */
-#remote{left:calc(var(--tx) + 124.4rem);top:calc(var(--ty) + 12rem);width:18.4rem;height:47rem;color:#343a52;--k:linear-gradient(160deg,#fff,#eceff5)}
+#remote{left:calc(var(--tx) + 117rem);top:calc(var(--ty) + 35.4rem);width:18.4rem;height:47rem;color:#343a52;--k:linear-gradient(160deg,#fff,#eceff5)}
 #remote>*{position:absolute}
 #remote .body{inset:0 1.2rem;border-radius:8rem;background:linear-gradient(100deg,#eef0f5,#fff 16% 80%,#e9ecf2);box-shadow:inset 0 0 0 .08rem #fff,inset 0 -.5rem 1rem -.3rem #aeb6cc66,0 2.4rem 4.4rem -1.2rem #1d244a80,0 .3rem .9rem #1d244a2e}
 #remote button{color:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #remote svg{width:2.1rem;height:2.1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* 켜질 때와 AI가 듣는 동안 방향키 둘레로 무지개 빛이 새어 나온다 */
+#remote .halo{left:2.05rem;top:.85rem;width:14.3rem;height:14.3rem;border-radius:50%;opacity:0;transform:scale(.94);transition:opacity .9s,transform .9s;pointer-events:none}
+.halo::before,.halo::after{content:"";position:absolute;inset:-.7rem;border-radius:50%;background:conic-gradient(#ffb3bd,#ffd6a8,#fff0b0,#bdeccb,#b0e0fb,#c3c4ff,#e8c2fb,#ffbdd6,#ffb3bd);filter:blur(.9rem);opacity:.75;animation:spin 9s linear infinite paused}
+.halo::after{inset:-2.6rem;filter:blur(2.6rem);opacity:.7}
+#remote.lit .halo,#tv.asking~#remote .halo,#tv:has(.live)~#remote .halo{opacity:1;transform:none;transition-duration:.45s}
+#remote.lit .halo::before,#remote.lit .halo::after,#tv.asking~#remote .halo::before,#tv.asking~#remote .halo::after,#tv:has(.live)~#remote .halo::before,#tv:has(.live)~#remote .halo::after{animation-play-state:running}
 #remote .pad{left:2.05rem;top:.85rem;width:14.3rem;height:14.3rem;border-radius:50%;padding:.5rem;background:linear-gradient(150deg,#c3c9d6,#eef0f5 45%,#b9c0cf);box-shadow:0 .1rem .1rem #fff;display:grid;grid-template:1fr 8.2rem 1fr/1fr 8.2rem 1fr;grid-template-areas:". u ." "l o r" ". d ."}
 #remote .pad::before{content:"";position:absolute;inset:.5rem;border-radius:50%;background:linear-gradient(160deg,#fff,#f1f3f8);box-shadow:0 0 0 .08rem #aab1c4}
 .pad button{position:relative;display:grid;place-items:center;border-radius:1.4rem}
@@ -281,11 +289,10 @@ dt{color:var(--soft);font-size:1.35rem;line-height:1.4}dd{margin:0;font-weight:6
 .grip span{display:none;font-weight:650;font-size:max(1.4rem,13px)}
 .grip button{width:3.2rem;height:3.2rem;display:grid;place-items:center;border-radius:50%;opacity:.55}.grip .v{display:none}
 .norm #remote{display:block;width:auto;height:auto;padding:.8rem 1rem .8rem 2rem;border-radius:3rem;background:#fff;box-shadow:0 1rem 2.4rem -.8rem #1d244a80}
-.norm #remote>:not(.grip),.norm #menu{display:none}.norm #remote .grip{position:static}
+.norm #remote>:not(.grip){display:none}.norm #remote .grip{position:static}
 .norm .grip{margin:0;gap:1rem}.norm .grip span,.norm .grip .v{display:block}
-#menu{left:calc(var(--tx) + 60rem);top:calc(var(--ty) - 6.5rem);transform:translateX(-50%);display:flex;align-items:center;gap:.8rem;padding:.7rem .8rem .7rem 1.6rem;border-radius:3rem;background:linear-gradient(145deg,#ffffffbd,#ffffff80 50%,#ffffffa6);box-shadow:var(--rim);-webkit-backdrop-filter:blur(2.4rem);backdrop-filter:blur(2.4rem);font-size:max(1.4rem,13px);font-weight:600;white-space:nowrap}
-.dots{flex:none;width:.9rem;height:1.6rem;background:radial-gradient(circle,#141a3680 .15rem,transparent .18rem) 0 0/.45rem .53rem}
-#hint{padding:0 .8rem 0 .4rem}
+#menu{left:calc(var(--tx) + 60rem);top:calc(var(--ty) + 77.2rem);transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.7rem;border-radius:3rem;background:linear-gradient(145deg,#ffffffbd,#ffffff80 50%,#ffffffa6);box-shadow:var(--rim);-webkit-backdrop-filter:blur(2.4rem);backdrop-filter:blur(2.4rem);font-size:max(1.4rem,13px);font-weight:600;white-space:nowrap}
+#menu span{margin-left:.1rem}
 #menu button{height:3.4rem;padding:0 1.4rem;border-radius:2rem;background:#ffffffa6}
 #menu button.tipb{background:var(--gd);color:#fff}
 .float button:focus-visible{outline:.3rem solid #fff}
@@ -312,8 +319,8 @@ dt{color:var(--soft);font-size:1.35rem;line-height:1.4}dd{margin:0;font-weight:6
 .nact [data-s=rejected]{background:#a85408}.nact [data-s=resolved]{background:#1b7a43}.nact [data-s=del]{background:#c2212f}
 #nlist li:not([data-s=open]) p{text-decoration:line-through;color:#5d6484}
 /* 세로로 긴 창에서는 TV 아래에 리모컨을 크게 놓는다. TV 화면은 그대로다 */
-@media(max-aspect-ratio:1/1){:root{font-size:calc(100vw/125);--tx:2.5rem;--ty:max(17rem,52px)}
-#set::before{display:none}#hint,#menu .dots{display:none}
-#remote{zoom:var(--z,1);left:calc(50vw/var(--z,1));translate:-50%;top:auto;bottom:.6rem}
-#menu{left:50vw;top:8px;padding:5px}#menu button{height:30px;padding:0 14px;border-radius:15px}}
+@media(max-aspect-ratio:1/1){:root{font-size:calc(100vw/125);--tx:2.5rem;--ty:3rem}
+#set::before{display:none}
+#remote{zoom:var(--z,1);left:calc(50vw/var(--z,1));translate:-50%;top:auto;bottom:calc(50px/var(--z,1))}
+#menu{left:calc(50vw + 20px);top:auto;bottom:6px;padding:4px}#menu button{height:30px;padding:0 12px;border-radius:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -20,7 +20,7 @@
 <linearGradient id="gCoat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6ecd9"/><stop offset="1" stop-color="#d9c5a2"/></linearGradient>
 <linearGradient id="gSpace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#255468"/></linearGradient>
 </defs></svg>
-<div id="set" aria-hidden="true"><i></i><i></i><b></b></div>
+<div id="set" aria-hidden="true"><i></i><b></b></div>
 <main id="tv" aria-label="TV 화면">
   <div id="screen"></div>
   <div id="ask" hidden></div>
@@ -32,6 +32,7 @@
   <button data-k="vup" class="side l" style="top:10.7rem;height:3.9rem" aria-label="음량 높이기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></span></button>
   <button data-k="vdown" class="side l low" style="top:14.6rem;height:3.9rem" aria-label="음량 낮추기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span></button>
   <button data-k="power" class="side r one" style="top:11.4rem;height:5rem" aria-label="전원 및 지문 인식"><i></i><span class="pf"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"/></svg><b class="fp"></b></span></button>
+  <i class="halo"></i>
   <div class="pad">
     <button data-k="up" aria-label="위"><svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button>
     <button data-k="left" aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></svg></button>
@@ -49,10 +50,8 @@
   <div class="grip"><span>리모컨</span><button data-k="hide" aria-label="리모컨 접기 또는 펼치기"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg></button></div>
 </aside>
 <aside id="menu" class="float" aria-label="시연 메뉴">
-  <i class="dots" title="끌어서 옮기기"></i>
-  <p id="hint" aria-live="polite"></p>
   <button data-k="person">사람 다가오기</button>
-  <button data-k="reset">처음부터</button>
+  <button data-k="change">사람 변경 <span></span></button>
 </aside>
 <aside id="bubble" class="float"><button type="button" aria-label="수정 요청 사항" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-5 0-8.5 3.1-8.5 7.2 0 2.4 1.2 4.4 3.2 5.7L6 20.5l4-2.3c.6.1 1.3.2 2 .2 5 0 8.5-3.1 8.5-7.2S17 4 12 4z"/><path d="M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01" stroke-width="2.3"/></svg><b id="ncount" hidden></b></button></aside>
 <section id="notes" hidden aria-label="수정 요청 사항">

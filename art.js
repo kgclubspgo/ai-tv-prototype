@@ -25,7 +25,7 @@ function person(x, y, s, o) {
   <path d="M-25 12q8-9 16 0M9 12q8-9 16 0" stroke="#2a1c1a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-15 32C-8 48 8 48 15 32Z" fill="#a8322f"/><circle cx="-27" cy="26" r="7" fill="#ff7a5c" opacity=".35"/><circle cx="27" cy="26" r="7" fill="#ff7a5c" opacity=".35"/></g>`;
 }
 const PEOPLE = {
-  hyunwoo: {t: '#6170b3'}, wife: {k: 'bob', h: '#493832', t: '#d38b7c'}, kid: {k: 'tail', h: '#2a1c1a', t: '#d3ba7c'}, son: {t: '#347b76', h: '#3a2620'}, gran: {k: 'gran', h: '#d9dde3', t: '#8f6aa8', sk: '#e3d0c4'}
+  hyunwoo: {t: '#6170b3'}, suin: {k: 'tail', h: '#5a3a2c', t: '#7fa79b'}, wife: {k: 'bob', h: '#493832', t: '#d38b7c'}, kid: {k: 'tail', h: '#2a1c1a', t: '#d3ba7c'}, son: {t: '#347b76', h: '#3a2620'}, gran: {k: 'gran', h: '#d9dde3', t: '#8f6aa8', sk: '#e3d0c4'}
 };
 const face = w => S('-70 -75 140 140', `<rect x="-70" y="-75" width="140" height="140" fill="#ccdce6"/>${person(0, 0, 1, PEOPLE[w])}`);
 const group = (y = 700, extra = {}) => `<g transform="translate(110 0)">` + person(560, y - 60, 2.5, {...PEOPLE.hyunwoo, ...extra}) + person(960, y - 20, 2.4, {...PEOPLE.wife, ...extra}) + person(765, y + 130, 1.9, {...PEOPLE.kid, ...extra}) + person(1190, y + 110, 1.95, {...PEOPLE.son, ...extra}) + '</g>';
