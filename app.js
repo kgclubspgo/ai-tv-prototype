@@ -192,6 +192,7 @@ function expire() {
   askEl.hidden ? closeSheet() : closeAsk();
 }
 function aiKey() {
+  if (st === 'off') { user = false; last = '시청'; go('boot'); return later(() => { go('home'); later(openAsk, 600); }, 1000); } // 꺼져 있으면 켜고 바로 AI를 연다
   if (askEl.hidden && !sheet) return openAsk();
   if (sheet && busy) return; // 지문 결제 중
   clearT(); askEl.hidden ? closeSheet() : closeAsk();
@@ -315,22 +316,23 @@ document.querySelectorAll('[data-k]').forEach(b => { b.addEventListener('mousedo
 
 /* 떠 있는 패널: 어디를 잡아도 끌 수 있고, 조금만 움직이면 클릭으로 본다 */
 const panels = [...document.querySelectorAll('.float')];
+const tall = matchMedia('(max-aspect-ratio:1/1)'); // 세로 창에서는 자리가 정해져 있어 끌지 않는다
 const place = (p, x, y) => { const w = innerWidth - p.offsetWidth, h = innerHeight - p.offsetHeight; p.style.cssText = `left:${Math.max(0, Math.min(w, x))}px;top:${Math.max(0, Math.min(h, y))}px;right:auto;bottom:auto;transform:none`; };
-const restore = p => { try { const v = JSON.parse(localStorage['tv-' + p.id]); place(p, v[0] * innerWidth - p.offsetWidth / 2, v[1] * innerHeight - p.offsetHeight / 2); } catch { p.style.cssText = ''; } };
-function dodge() { // 리모컨이 화면 아래쪽 가장자리에 있으면 하프 뷰와 입력창이 비켜난다
-  const r = $('#remote').getBoundingClientRect(), W = innerWidth, on = !document.body.classList.contains('norm') && r.bottom > innerHeight * .5 && W > 760;
-  tv.style.setProperty('--dr', on && r.left > W * .7 ? W - r.left + 'px' : '0px'); tv.style.setProperty('--dl', on && r.right < W * .3 ? r.right + 'px' : '0px');
+const restore = p => { if (tall.matches) return p.style.cssText = ''; try { const v = JSON.parse(localStorage['tv2-' + p.id]); place(p, v[0] * innerWidth - p.offsetWidth / 2, v[1] * innerHeight - p.offsetHeight / 2); } catch { p.style.cssText = ''; } };
+function dodge() { // 리모컨을 끌어서 TV 아래쪽 가장자리에 겹치면 하프 뷰와 입력창이 비켜난다
+  const r = $('#remote').getBoundingClientRect(), t = tv.getBoundingClientRect(), W = t.width, on = !tall.matches && !document.body.classList.contains('norm') && r.bottom > t.top + t.height * .5 && r.top < t.bottom && r.right > t.left && r.left < t.right;
+  tv.style.setProperty('--dr', on && r.left > t.left + W * .7 ? t.right - r.left + 'px' : '0px'); tv.style.setProperty('--dl', on && r.right < t.left + W * .3 ? r.right - t.left + 'px' : '0px');
 }
-const settle = () => { panels.forEach(restore); dodge(); };
+const settle = () => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); document.body.style.setProperty('--z', Math.max(1, Math.min(3.6, (innerHeight - tv.getBoundingClientRect().bottom - 4 * rem) / (48 * rem)))); panels.forEach(restore); dodge(); };
 for (const p of panels) {
   let d = null, moved = false;
-  p.addEventListener('pointerdown', e => { if (e.button) return; const r = p.getBoundingClientRect(); d = {x: e.clientX, y: e.clientY, dx: e.clientX - r.x, dy: e.clientY - r.y}; moved = false; });
+  p.addEventListener('pointerdown', e => { if (e.button || tall.matches) return; const r = p.getBoundingClientRect(); d = {x: e.clientX, y: e.clientY, dx: e.clientX - r.x, dy: e.clientY - r.y}; moved = false; });
   p.addEventListener('mousedown', e => { e.preventDefault(); window.focus(); }); // 리모컨만 클릭해도 화면의 선택 표시가 보이게
   addEventListener('pointermove', e => { if (!d) return; if (!moved) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; moved = true; p.setPointerCapture(e.pointerId); p.classList.add('drag'); } place(p, e.clientX - d.dx, e.clientY - d.dy); });
-  const end = () => { if (d && moved) { p.classList.remove('drag'); const r = p.getBoundingClientRect(); try { localStorage['tv-' + p.id] = JSON.stringify([(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight]); } catch {} dodge(); } d = null; };
+  const end = () => { if (d && moved) { p.classList.remove('drag'); const r = p.getBoundingClientRect(); try { localStorage['tv2-' + p.id] = JSON.stringify([(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight]); } catch {} dodge(); } d = null; };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
   p.addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
-  p.addEventListener('dblclick', e => { if (e.target.closest('button')) return; try { delete localStorage['tv-' + p.id]; } catch {} p.style.cssText = ''; dodge(); });
+  p.addEventListener('dblclick', e => { if (e.target.closest('button')) return; try { delete localStorage['tv2-' + p.id]; } catch {} p.style.cssText = ''; dodge(); });
 }
 addEventListener('resize', settle);
 addEventListener('keydown', e => {

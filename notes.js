@@ -2,7 +2,7 @@
 (() => {
 const $ = s => document.querySelector(s), box = $('#notes'), form = $('#nform'), list = $('#nlist'), msg = $('#nmsg'), text = $('#ntext'), name = $('#nname'), save = $('#nsave'), bub = $('#bubble button'), cnt = $('#ncount');
 const say = t => { msg.textContent = t; msg.hidden = !t; };
-const why = e => e?.code === 'invalid_argument' ? '바꿀 권한이 없어요. 만든 사람에게 참여 권한을 요청해 주세요.' : e?.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요.' : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+const why = e => e?.code === 'denied' ? '이 페이지를 만든 사람만 할 수 있어요.' : e?.code === 'invalid_argument' ? '바꿀 권한이 없어요. 만든 사람에게 참여 권한을 요청해 주세요.' : e?.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요.' : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 
 /* 로컬에서 만들 때만 쓰는 저장소. 올린 페이지에서는 쓰지 않는다 */
 function localDb() {
@@ -13,33 +13,37 @@ function localDb() {
   return {collection: () => c};
 }
 
-/* 깃허브 페이지에서는 저장소의 이슈가 요청이 된다. 열쇠를 페이지에 넣을 수 없으므로 쓰기는 깃허브 화면에서 마친다 */
+/* 깃허브 페이지에서는 Firebase 실시간 데이터베이스에 쌓인다. 보기와 쓰기는 누구나, 리젝, 해결, 삭제는 주인 계정만. 권한은 Firebase의 규칙이 지킨다 */
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-const repo = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' + (location.pathname.split('/')[1] || location.hostname) : local && new URLSearchParams(location.search).get('gh');
-function githubDb() {
-  const TAG = '[요청] ', page = 'https://github.com/' + repo + '/issues/'; let next, fail, last = 0;
-  const load = async () => {
-    if (Date.now() - last < 4000) return; last = Date.now();
-    try {
-      const r = await fetch('https://api.github.com/repos/' + repo + '/issues?state=all&per_page=100', {cache: 'no-store'}); if (!r.ok) throw 0;
-      const docs = (await r.json()).filter(i => !i.pull_request && i.title.startsWith(TAG)).map(i => {
-        const m = /^([^]*?)(?:\n\n— ([^\n]*))?$/.exec((i.body || i.title.slice(TAG.length)).replace(/\r/g, '').trim());
-        return {id: String(i.number), data: () => ({text: m[1], name: m[2] || i.user?.login, at: Date.parse(i.created_at), status: i.state === 'open' ? 'open' : i.state_reason === 'completed' ? 'resolved' : 'rejected'})};
-      });
-      next({docs, metadata: {fromCache: false}});
-    } catch { fail(); }
-  };
-  addEventListener('focus', () => next && load());
-  const go = u => open(u, '_blank', 'noopener');
-  const c = {orderBy: () => c, limit: () => c, onSnapshot: (f, e) => { next = f; fail = e; load(); },
-    add: async d => { go(page + 'new?' + new URLSearchParams({title: TAG + d.text.replace(/\s+/g, ' ').slice(0, 40), body: d.text + (d.name ? '\n\n— ' + d.name : '')})); return '열린 깃허브 창에서 Create를 누르면 등록돼요. 돌아오면 여기에 나타나요.'; },
-    doc: id => ({update: async d => { go(page + id); return d.status === 'open' ? '열린 깃허브 창에서 Reopen을 누르면 취소돼요.' : `열린 깃허브 창에서 ${d.status === 'resolved' ? 'Close as completed' : 'Close as not planned'}를 누르면 줄이 그어져요.`; },
-      delete: async () => { go(page + id); return '열린 깃허브 창 오른쪽 아래의 Delete issue를 누르면 삭제돼요. 저장소 주인만 할 수 있어요.'; }})};
+const shared = location.hostname.endsWith('.github.io') || local && new URLSearchParams(location.search).has('fb');
+const FB = {databaseURL: 'https://ai-tv-prototype-9be4b-default-rtdb.firebaseio.com', authDomain: 'ai-tv-prototype-9be4b.firebaseapp.com', projectId: 'ai-tv-prototype-9be4b', apiKey: 'AIzaSyCoc5qKYkdsH9YQyfdjju9sA29q9MhEJyI'};
+let auth = null, me = null; // 주인이 로그인할 때만 불러온다
+const loadAuth = () => auth ??= (async () => {
+  const v = 'https://www.gstatic.com/firebasejs/12.7.0/firebase-', [a, m] = await Promise.all([import(v + 'app.js'), import(v + 'auth.js')]), o = m.getAuth(a.initializeApp(FB)); await o.authStateReady();
+  return {o, login: () => m.signInWithPopup(o, new m.GoogleAuthProvider()), out: () => m.signOut(o)};
+})().catch(e => { auth = null; throw e; });
+function fireDb() {
+  const at = (id, q = '') => `${FB.databaseURL}/feedback${id ? '/' + id : ''}.json${q}`, all = new Map();
+  const send = async (url, method, body) => { const r = await fetch(url, {method, body: body && JSON.stringify(body)}); if (!r.ok) throw {code: r.status === 401 || r.status === 403 ? 'denied' : 'net'}; };
+  const c = {orderBy: () => c, limit: () => c,
+    onSnapshot: (f, fail) => {
+      const es = new EventSource(at()); let got = false;
+      const emit = () => { got = true; f({docs: [...all].filter(([, v]) => v && typeof v.text === 'string').sort((a, b) => b[1].at - a[1].at).map(([id, v]) => ({id, data: () => v})), metadata: {fromCache: false}}); };
+      const on = merge => e => {
+        const {path, data} = JSON.parse(e.data), [id, k] = path.split('/').slice(1);
+        if (!id) { if (!merge) all.clear(); for (const x in data || {}) data[x] === null ? all.delete(x) : all.set(x, data[x]); }
+        else if (k) all.set(id, {...all.get(id), [k]: data});
+        else if (data === null) all.delete(id); else all.set(id, merge ? {...all.get(id), ...data} : data);
+        emit();
+      };
+      es.addEventListener('put', on(false)); es.addEventListener('patch', on(true)); es.onerror = () => { if (es.readyState === 2 && !got) fail(); };
+    },
+    add: d => send(at(), 'POST', {...d, at: {'.sv': 'timestamp'}}),
+    doc: id => ({update: async d => send(at(id, '?auth=' + await me.getIdToken()), 'PATCH', d), delete: async () => send(at(id, '?auth=' + await me.getIdToken()), 'DELETE')})};
   return {collection: () => c};
 }
-if (repo) text.maxLength = 600;
 
-const rows = new Map(); let col = null, sent = null;
+const rows = new Map(); let col = null;
 const LABEL = {rejected: '리젝', resolved: '해결'};
 const when = t => new Date(t).toLocaleString('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 const setMenu = (li, on) => { li.querySelector('.nopt').setAttribute('aria-expanded', on); li.querySelector('.nact').hidden = !on; li.querySelector('[data-s=del]').textContent = '삭제'; delete li.dataset.sure; };
@@ -52,13 +56,12 @@ function row(id) {
     const s = b.dataset.s;
     if (s === 'del' && !li.dataset.sure) { li.dataset.sure = 1; b.textContent = '한 번 더 누르면 삭제'; return; }
     li.busy = true; say('');
-    try { const d = col.doc(id), m = await (s === 'del' ? d.delete() : d.update({status: li.dataset.s === s ? 'open' : s})); if (typeof m === 'string') say(m); setMenu(li, false); if (li.isConnected) li.querySelector('.nopt').focus(); else text.focus(); } catch (x) { say(why(x)); }
+    try { const d = col.doc(id); await (s === 'del' ? d.delete() : d.update({status: li.dataset.s === s ? 'open' : s})); setMenu(li, false); if (li.isConnected) li.querySelector('.nopt').focus(); else text.focus(); } catch (x) { say(why(x)); }
     li.busy = false;
   });
   return li;
 }
 function draw(docs) {
-  if (sent && docs.some(d => d.data().text === sent)) { if (text.value.trim() === sent) text.value = ''; sent = null; say(''); }
   const seen = new Set(); let open = 0, prev = null;
   for (const d of docs) {
     const v = d.data(), s = LABEL[v.status] ? v.status : 'open'; seen.add(d.id); if (s === 'open') open++;
@@ -73,10 +76,27 @@ function draw(docs) {
   cnt.textContent = open; cnt.hidden = !open; bub.setAttribute('aria-label', `수정 요청 사항, 확인할 글 ${open}개`);
 }
 
+/* 공개 페이지: 주인이 로그인했을 때만 옵션 버튼이 보인다 */
+function gate() {
+  const b = $('#nown'), set = on => { box.classList.toggle('guest', !on); b.textContent = on ? '로그아웃' : '관리자'; try { on ? localStorage['tv-own'] = 1 : delete localStorage['tv-own']; } catch {} };
+  // 주인인지는 서버에 물어본다. 주소를 이 파일에 적지 않아도 되고, 화면만 고쳐서는 통과하지 못한다
+  const check = async a => { me = a.o.currentUser; let ok = false; if (me) { const r = await fetch(`${FB.databaseURL}/owner.json?auth=${await me.getIdToken()}`); ok = r.ok; if (!ok && r.status !== 401 && r.status !== 403) throw 0; if (!ok) { me = null; await a.out(); } } set(ok); return ok; };
+  b.hidden = false; set(false);
+  let was = false; try { was = !!localStorage['tv-own']; } catch {}
+  b.addEventListener('pointerenter', () => loadAuth().catch(() => {}), {once: true}); // 누르기 전에 불러와야 팝업이 막히지 않는다
+  if (was) loadAuth().then(check).catch(() => {});
+  b.addEventListener('click', async () => {
+    if (b.disabled) return; b.disabled = true; say('');
+    try { const a = await loadAuth(); if (me) { me = null; await a.out(); set(false); } else { await a.login(); if (!await check(a)) say('이 계정으로는 관리할 수 없어요.'); } }
+    catch (e) { say(/closed|cancelled/.test(e?.code) ? '' : /blocked/.test(e?.code) ? '팝업이 막혔어요. 이 사이트의 팝업을 허용해 주세요.' : '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
+    b.disabled = false;
+  });
+}
+
 const off = '여기서는 요청을 저장할 수 없어요. claude.ai에 로그인한 뒤 다시 열어 주세요.';
 const ready = (async () => {
   let db = null; try { db = await window.claude?.use('db'); } catch {}
-  if (!db && repo) db = githubDb(); else if (!db && local) db = localDb();
+  if (!db && shared) { db = fireDb(); gate(); } else if (!db && local) db = localDb();
   if (!db) { $('#nempty').hidden = true; say(off); return; }
   col = db.collection('feedback');
   const slow = setTimeout(() => say('글을 아직 불러오지 못했어요. 연결되면 자동으로 나타나요.'), 10000); let loaded = false;
@@ -90,9 +110,9 @@ form.addEventListener('submit', async e => {
   await ready;
   try {
     if (!col) throw 0;
-    const n = name.value.trim(); const m = await col.add({text: t, name: n, status: 'open', at: Date.now()});
+    const n = name.value.trim(); await col.add({text: t, name: n, status: 'open', at: Date.now()});
     try { localStorage['tv-name'] = n; } catch {}
-    if (typeof m === 'string') { say(m); sent = t; } else if (text.value.trim() === t) text.value = ''; list.scrollTop = 0;
+    if (text.value.trim() === t) text.value = ''; list.scrollTop = 0;
   } catch (x) { say(col ? why(x) : off); }
   save.disabled = false; save.textContent = '저장'; text.focus();
 });

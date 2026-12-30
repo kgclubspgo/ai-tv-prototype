@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AI TV 프로토타입</title>
-<meta name="claude:search" content="화면을 가득 채우는 스마트 TV UX 프로토타입. 화면 속 리모컨이나 키보드로 전원을 켜 홈에 들어가고 지문을 대면 내 프로필로 바뀐다. 시청, 음악, 패밀리, 추천을 오간다. 리모컨은 화면 위에 떠 있어 끌어서 옮긴다. 드라마 재생 중 AI 키로 장소와 가방을 물으면 하프 뷰로 답하고 지문 결제까지 이어지며, 끄면 가족 사진과 사람 인식 인사가 나온다. 파랑에서 분홍으로 번지는 배경 위의 투명한 유리 디자인. Interactive smart TV UI mockup with a remote.">
+<meta name="claude:search" content="TV 목업 속에서 움직이는 스마트 TV UX 프로토타입. TV 옆 리모컨이나 키보드로 전원을 켜 홈에 들어가고 지문을 대면 내 프로필로 바뀐다. 시청, 음악, 패밀리, 추천을 오간다. 리모컨은 TV 밖에 있고 끌어서 옮길 수 있다. 드라마 재생 중 AI 키로 장소와 가방을 물으면 하프 뷰로 답하고 지문 결제까지 이어지며, 끄면 가족 사진과 사람 인식 인사가 나온다. 파랑에서 분홍으로 번지는 배경 위의 투명한 유리 디자인. Interactive smart TV UI mockup with a remote.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
@@ -20,6 +20,7 @@
 <linearGradient id="gCoat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6ecd9"/><stop offset="1" stop-color="#d9c5a2"/></linearGradient>
 <linearGradient id="gSpace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#255468"/></linearGradient>
 </defs></svg>
+<div id="set" aria-hidden="true"><i></i><i></i><b></b></div>
 <main id="tv" aria-label="TV 화면">
   <div id="screen"></div>
   <div id="ask" hidden></div>
@@ -55,7 +56,7 @@
 </aside>
 <aside id="bubble" class="float"><button type="button" aria-label="수정 요청 사항" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-5 0-8.5 3.1-8.5 7.2 0 2.4 1.2 4.4 3.2 5.7L6 20.5l4-2.3c.6.1 1.3.2 2 .2 5 0 8.5-3.1 8.5-7.2S17 4 12 4z"/><path d="M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01" stroke-width="2.3"/></svg><b id="ncount" hidden></b></button></aside>
 <section id="notes" hidden aria-label="수정 요청 사항">
-  <header><h2>수정 요청 사항</h2><button type="button" id="nclose" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <header><h2>수정 요청 사항</h2><button type="button" id="nown" hidden>관리자</button><button type="button" id="nclose" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <form id="nform">
     <textarea id="ntext" rows="3" maxlength="2000" placeholder="요청 사항을 작성해 주세요" aria-label="요청 사항"></textarea>
     <div><input id="nname" maxlength="30" placeholder="요청자" aria-label="요청자" autocomplete="off"><button id="nsave">저장</button></div>
