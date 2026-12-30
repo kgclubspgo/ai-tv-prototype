@@ -53,12 +53,12 @@
   <button data-k="person">사람 다가오기</button>
   <button data-k="reset">처음부터</button>
 </aside>
-<aside id="bubble" class="float"><button type="button" aria-label="테스트 의견" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-5 0-8.5 3.1-8.5 7.2 0 2.4 1.2 4.4 3.2 5.7L6 20.5l4-2.3c.6.1 1.3.2 2 .2 5 0 8.5-3.1 8.5-7.2S17 4 12 4z"/><path d="M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01" stroke-width="2.3"/></svg><b id="ncount" hidden></b></button></aside>
-<section id="notes" hidden aria-label="테스트 의견">
-  <header><h2>테스트 의견</h2><button type="button" id="nclose" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<aside id="bubble" class="float"><button type="button" aria-label="수정 요청 사항" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-5 0-8.5 3.1-8.5 7.2 0 2.4 1.2 4.4 3.2 5.7L6 20.5l4-2.3c.6.1 1.3.2 2 .2 5 0 8.5-3.1 8.5-7.2S17 4 12 4z"/><path d="M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01" stroke-width="2.3"/></svg><b id="ncount" hidden></b></button></aside>
+<section id="notes" hidden aria-label="수정 요청 사항">
+  <header><h2>수정 요청 사항</h2><button type="button" id="nclose" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <form id="nform">
-    <textarea id="ntext" rows="3" maxlength="2000" placeholder="써 보고 느낀 점을 남겨 주세요" aria-label="의견"></textarea>
-    <div><input id="nname" maxlength="30" placeholder="이름 (선택)" aria-label="이름" autocomplete="off"><button id="nsave">저장</button></div>
+    <textarea id="ntext" rows="3" maxlength="2000" placeholder="요청 사항을 작성해 주세요" aria-label="요청 사항"></textarea>
+    <div><input id="nname" maxlength="30" placeholder="요청자" aria-label="요청자" autocomplete="off"><button id="nsave">저장</button></div>
   </form>
   <p id="nmsg" role="status" hidden></p>
   <p id="nempty">글을 불러오는 중이에요.</p>

@@ -45,7 +45,7 @@ const VIEW = {
     <div class="list">${TRACKS.map((t, i) => `<button class="f alb" data-a="tr:${i}" aria-pressed="${i === track}"><i style="background:radial-gradient(circle at 70% 34%,#ffffffd9,#ffffff40 34%,transparent 62%),${t[2]}"></i><b>${t[0]}</b><span>${t[1]}</span></button>`).join('')}</div></section>`; },
   family: () => `<section class="scr fam"><div class="top"><h1>우리 가족</h1>${btn('photos', '내 사진으로 바꾸기', 'sub')}</div><div class="famg"><div class="phs">${pics().slice(0, 4).map((p, i) => `<button class="f ph" data-a="amb:${i}" aria-label="${esc(p.t)} 크게 보기">${p.h()}<span>${esc(p.t)}</span></button>`).join('')}</div>
     <div class="day"><h2>오늘 가족 일정</h2><ul>${[['wife', '지은', '치과 예약', '오후 2:00'], ['son', '도윤', '축구 교실', '오후 4:30'], ['kid', '하린', '피아노 학원', '오후 5:00'], ['gran', '할머니', '영상 통화', '오후 8:00']].map(([w, n, t, h]) => `<li>${face(w)}<div><b>${n}</b><span>${t}</span></div><b>${h}</b></li>`).join('')}</ul>${btn('x:영상 통화', '할머니께 영상 통화', 'pri')}</div></div></section>`,
-  rec: () => `<section class="scr rec"><h1>${user ? '현우님을 위한 추천' : '오늘의 추천'}</h1><p class="lead">${user ? '최근 일주일 동안 본 콘텐츠를 바탕으로 골랐어요' : '많은 분들이 함께 보고 있는 콘텐츠예요'}</p><div class="recs">${[['play', '빛나라 은수', user ? '가족 드라마를 좋아하셔서' : '드라마', POSTER], ['x:화성에서 온 편지', '화성에서 온 편지', user ? '다큐멘터리를 끝까지 보셔서' : '다큐멘터리', THUMB.space()], ['x:비 오는 날의 우산', '비 오는 날의 우산', user ? '잔잔한 드라마를 좋아하셔서' : '드라마', THUMB.rain()], ['x:심해의 이웃들', '심해의 이웃들', user ? '아이들과 함께 보기 좋아서' : '다큐멘터리', SEA]].map(([a, t, s, g]) => `<button class="f card paused" data-a="${a}">${g}<span class="cap"><b>${t}</b><p>${s}</p></span></button>`).join('')}</div></section>`,
+  rec: () => `<section class="scr rec"><h1>${user ? '현우님을 위한 추천' : '오늘의 추천'}</h1><p class="lead">${user ? '최근 일주일 동안 본 콘텐츠를 바탕으로 골랐어요' : '많은 분들이 함께 보고 있는 콘텐츠예요'}</p><div class="recs">${[['play', '빛나라 은수', user ? '가족 드라마를 좋아하셔서' : '드라마', POSTER], ['x:화성에서 온 편지', '화성에서 온 편지', user ? '다큐멘터리를 끝까지 보셔서' : '다큐멘터리', pic('mars', 'webp')], ['x:비 오는 날의 우산', '비 오는 날의 우산', user ? '잔잔한 드라마를 좋아하셔서' : '드라마', pic('rain', 'webp')], ['x:심해의 이웃들', '심해의 이웃들', user ? '아이들과 함께 보기 좋아서' : '다큐멘터리', SEA]].map(([a, t, s, g]) => `<button class="f card paused" data-a="${a}">${g}<span class="cap"><b>${t}</b><p>${s}</p></span></button>`).join('')}</div></section>`,
   subs: () => `<section class="scr subs"><h1>AI 구독</h1><p class="lead">요금제를 고르고 지문으로 바로 시작하세요. 금액은 시연용 예시입니다.</p><div class="plans">${PLANS.map((p, i) => `<button class="f plan" data-a="plan:${i}"><b>${p[0]}</b><span>${p[1]}</span><span class="price">${p[2] ? '월 ' + won(p[2]) : '무료'}</span><span>${i === plan ? '이용 중' : '선택하기'}</span></button>`).join('')}</div></section>`,
   subpay: () => `<section class="scr auth"><h1 id="at">${PLANS[want][0]} 구독을 시작할까요?</h1>${print()}<p id="as">${PLANS[want][2] ? '월 ' + won(PLANS[want][2]) + '. ' : ''}지문 센서에 손가락을 올리면 구독이 시작됩니다</p></section>`,
   amb: () => `<section class="scr amb ${ambSet === PH ? '' : 'low'}">${ambSet.map((p, i) => `<div class="im ${i === slide ? 'on' : ''}">${p.h()}</div>`).join('')}<div class="leg"><b>7:42</b><span id="cap">${esc(ambSet[slide].t)}</span></div><div id="gr"></div></section>`
@@ -121,18 +121,23 @@ function closeSheet() { clearT(); sheet = null; $('.play').classList.remove('hal
 /* AI 질문 */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let micGone = !SR;
-const form = (ph, plain) => `<form class="askbox" autocomplete="off"><i class="orb"></i><input id="askin" aria-label="AI에게 물어보기" placeholder="${ph}">${plain ? '' : `${micGone ? '' : `<button type="button" class="f btn" data-a="mic" id="mic" aria-label="음성으로 말하기">${ic('mic')}</button>`}<button class="f btn pri" aria-label="보내기">${ic('go')}</button>`}</form>`;
+const input = ph => `<input id="askin" aria-label="AI에게 물어보기" placeholder="${ph}">`;
+const form = ph => `<form class="askbox" autocomplete="off"><i class="orb"></i>${input(ph)}</form>`;
 const chips = a => `<div class="chips">${a.map(t => btn('say:' + t, t)).join('')}</div>`;
+let from = null; // AI를 열기 전에 고르던 항목
 function openAsk() {
   if (['off', 'boot', 'subpay'].includes(st)) return st === 'boot' ? undefined : toast(st === 'off' ? '먼저 전원을 켜 주세요' : '지문으로 구독을 먼저 마쳐 주세요');
   if (st === 'amb') return near() ? mic() : approach();
   if (!askEl.hidden) return mic();
   if (sheet) { sheet = null; $('.play').classList.remove('half', 'zoom'); }
-  if (st === 'play') snap(); tv.classList.add('asking'); askEl.hidden = false;
-  askEl.innerHTML = `<div class="ans" id="ans">무엇이 궁금하세요?</div>${chips(st === 'play' ? ['여기 장소 어디야?', '저 가방 뭐야?'] : ['보던 드라마 이어서 보여줘', '잔잔한 음악 틀어줘', '오늘 가족 일정 알려줘'])}${form('말하거나 입력하세요')}`;
+  from = document.activeElement; if (st === 'play') snap(); tv.classList.add('asking'); askEl.hidden = false;
+  const list = st === 'play' ? ['여기 장소 어디야?', '저 가방 뭐야?', '오늘 날씨 어때?'] : ['볼만한 영화 추천해줘', '오늘 날씨 어때?', '지금 몇 시야?'];
+  askEl.innerHTML = `<div class="ans" id="ans" aria-live="polite" hidden></div><div class="sug">${list.map(t => btn('say:' + t, `“${t}”`)).join('')}</div>
+    <form class="askbox" autocomplete="off">${micGone ? '<span class="aii">' : '<button type="button" class="aii" data-a="mic" id="mic" aria-label="음성으로 말하기">'}<img src="ai/icon.png" alt="">${micGone ? '</span>' : '</button>'}${input('무엇이든 물어보세요')}</form>`;
+  new MutationObserver(() => $('#ans') && ($('#ans').hidden = false)).observe($('#ans'), {childList: true});
   $('#askin').focus(); if (micOK) mic(); hint();
 }
-function closeAsk(quiet) { if (askEl.hidden) return; stopMic(); askEl.hidden = true; askEl.innerHTML = ''; tv.classList.remove('asking'); if (!quiet) { if (st === 'play') hideCtrl(); else scr.querySelector('.f')?.focus(); hint(); } }
+function closeAsk(quiet) { if (askEl.hidden) return; stopMic(); askEl.hidden = true; askEl.innerHTML = ''; tv.classList.remove('asking'); if (!quiet) { if (st === 'play') hideCtrl(); else (scr.contains(from) ? from : scr.querySelector('.f'))?.focus(); hint(); } }
 function say(t) { // 추천 질문을 입력창에 써 넣은 뒤 묻기
   if (busy) return; if (!$('#askin')) openAsk(); const i = $('#askin'); if (!i) return; busy = true; let n = 0; i.value = '';
   const type = () => { if (!i.isConnected) return; i.value = t.slice(0, ++n); n < t.length ? later(type, 45) : later(() => { busy = false; ask(t); }, 250); }; type();
@@ -160,6 +165,7 @@ function answer(t) {
   if (has(/드라마|이어|보던|은수|빛나/)) return go('play');
   if (has(/시청|티비|TV|앱/i)) return go('watch');
   if (has(/^홈|홈으로|처음/)) return go('home');
+  if (has(/몇 ?시|시간/)) return reply('지금은 오전 7시 42분이에요.');
   if (has(/날씨|추워|기온/)) return reply('오늘은 맑고 영하 2도예요. 낮에는 5도까지 올라요.', SUN);
   if (has(/가방/)) return reply('드라마를 보면서 물어보시면 화면 속 가방을 찾아드릴게요.');
   reply(st === 'play' ? '이 프로토타입은 장소와 가방에 대해 답할 수 있어요. 위의 질문을 골라 보세요.' : '이 프로토타입은 드라마, 음악, 가족 일정, 추천, 날씨를 도와드려요.');
@@ -172,7 +178,7 @@ function mic() {
     try { sessionStorage.tvResume = st; sessionStorage.tvUser = user ? 1 : ''; } catch {}
     r.onstart = () => { micOK = true; try { delete sessionStorage.tvResume; } catch {} $('#mic')?.classList.add('live'); sound(); if ($('#ans')) $('#ans').textContent = '듣고 있어요'; };
     r.onresult = e => { txt = [...e.results].map(x => x[0].transcript).join(''); if ($('#askin')) $('#askin').value = txt; };
-    r.onerror = e => { if (/not-allowed|audio-capture|service/.test(e.error) && rec === r) { micOK = false; micGone = true; $('#mic')?.remove(); reply('여기서는 음성 입력을 쓸 수 없어요. 글로 입력해 주세요.'); } };
+    r.onerror = e => { if (/not-allowed|audio-capture|service/.test(e.error) && rec === r) { micOK = false; micGone = true; $('#mic')?.setAttribute('disabled', ''); reply('여기서는 음성 입력을 쓸 수 없어요. 글로 입력해 주세요.'); } };
     r.onend = () => { if (rec !== r) return; rec = null; $('#mic')?.classList.remove('live'); sound(); if (txt) ask(txt); };
     r.start();
   } catch { rec = null; }
@@ -236,7 +242,7 @@ function leave() {
 function approach() {
   if (st !== 'amb') return toast(st === 'off' ? '먼저 전원을 켜 주세요' : 'TV를 끄고 가족 사진이 나올 때 써 보세요');
   if (near()) return; user = true;
-  $('#gr').innerHTML = `<div class="greet"><h1>현우님, 무엇을 도와드릴까요?</h1><div class="ans" id="ans" hidden></div>${form('말하거나 입력하세요', true)}${chips(['보던 드라마 이어서 보여줘', '잔잔한 음악 틀어줘', '오늘 가족 일정 알려줘'])}</div>`;
+  $('#gr').innerHTML = `<div class="greet"><h1>현우님, 무엇을 도와드릴까요?</h1><div class="ans" id="ans" hidden></div>${form('말하거나 입력하세요')}${chips(['보던 드라마 이어서 보여줘', '잔잔한 음악 틀어줘', '오늘 가족 일정 알려줘'])}</div>`;
   new MutationObserver(() => $('#ans') && ($('#ans').hidden = false)).observe($('#ans'), {childList: true}); $('#askin').focus(); hint();
 }
 // 전원과 지문은 버튼 하나다. 결제나 로그인처럼 지문이 필요하면 인증, 아니면 전원
