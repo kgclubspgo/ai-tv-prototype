@@ -6,14 +6,38 @@ const why = e => e?.code === 'denied' ? '이 페이지를 만든 사람만 할 �
 
 /* 로컬에서 만들 때만 쓰는 저장소. 올린 페이지에서는 쓰지 않는다 */
 function localDb() {
-  const K = 'tv-notes', read = () => JSON.parse(localStorage[K] || '{}'), subs = [];
-  const emit = () => { const o = read(), docs = Object.keys(o).sort((a, b) => o[b].at - o[a].at).map(id => ({id, data: () => o[id]})); subs.forEach(f => f({docs, metadata: {fromCache: false}})); };
-  const put = async (id, d) => { const o = read(); o[id] = {...o[id], ...d}; localStorage[K] = JSON.stringify(o); emit(); };
-  const c = {orderBy: () => c, limit: () => c, onSnapshot: f => { subs.push(f); emit(); }, add: d => put('n' + Date.now(), d), doc: id => ({update: d => put(id, d), delete: async () => { const o = read(); delete o[id]; localStorage[K] = JSON.stringify(o); emit(); }})};
-  return {collection: () => c};
+  return {collection: n => {
+    const K = n === 'feedback' ? 'tv-notes' : 'tv-' + n, read = () => JSON.parse(localStorage[K] || '{}'), subs = [];
+    const emit = () => { const o = read(), docs = Object.keys(o).map(id => ({id, data: () => o[id]})); subs.forEach(f => f({docs, metadata: {fromCache: false}})); };
+    const put = async (id, d) => { const o = read(); d ? o[id] = d : delete o[id]; localStorage[K] = JSON.stringify(o); emit(); };
+    const c = {orderBy: () => c, limit: () => c, onSnapshot: f => { subs.push(f); emit(); }, add: d => put('n' + Date.now(), d), doc: id => ({set: d => put(id, d), update: d => put(id, {...read()[id], ...d}), delete: () => put(id)})};
+    return c;
+  }};
+}
+/* 글, 답변, 반응을 세 묶음에 나눠 담고 글마다 모아서 보여준다 (claude.ai와 로컬) */
+function packStore(db) {
+  const F = db.collection('feedback'), R = db.collection('replies'), E = db.collection('reacts'), last = {};
+  const docs = k => last[k]?.docs.map(d => [d.id, d.data()]) || [];
+  return {
+    watch(f, fail) {
+      const emit = () => {
+        if (!last.f) return; const m = new Map(docs('f').map(([id, v]) => [id, {...v, replies: {}, reacts: {}}]));
+        for (const [id, r] of docs('r')) if (m.has(r.note)) m.get(r.note).replies[id] = r;
+        for (const [id, r] of docs('e')) if (m.has(r.note)) m.get(r.note).reacts[id] = true;
+        f([...m]);
+      };
+      const on = k => s => { if (s.metadata.fromCache && !s.docs.length) return; last[k] = s; emit(); };
+      F.orderBy('at', 'desc').limit(1000).onSnapshot(on('f'), fail);
+      R.orderBy('at', 'desc').limit(1000).onSnapshot(on('r'), () => {}); E.orderBy('at', 'desc').limit(1000).onSnapshot(on('e'), () => {});
+    },
+    add: d => F.add({...d, at: Date.now()}), status: (id, status) => F.doc(id).update({status}),
+    reply: (id, d) => R.add({...d, note: id, at: Date.now()}), react: (id, key, on) => on ? E.doc(key).set({note: id, at: Date.now()}) : E.doc(key).delete(),
+    unreply: async (id, ids) => { for (const r of ids) await R.doc(r).delete(); },
+    del: async id => { await F.doc(id).delete(); for (const [r, v] of docs('r')) if (v.note === id) await R.doc(r).delete(); for (const [r, v] of docs('e')) if (v.note === id) await E.doc(r).delete(); }
+  };
 }
 
-/* 깃허브 페이지에서는 Firebase 실시간 데이터베이스에 쌓인다. 보기와 쓰기는 누구나, 리젝, 해결, 삭제는 주인 계정만. 권한은 Firebase의 규칙이 지킨다 */
+/* 깃허브 페이지에서는 Firebase 실시간 데이터베이스에 쌓인다. 보기, 쓰기, 답변, 반응은 누구나, 리젝, 해결, 삭제는 주인 계정만. 답변과 반응은 그 글 안에 담긴다. 권한은 Firebase의 규칙이 지킨다 */
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const shared = location.hostname.endsWith('.github.io') || local && new URLSearchParams(location.search).has('fb');
 const FB = {databaseURL: 'https://ai-tv-prototype-9be4b-default-rtdb.firebaseio.com', authDomain: 'ai-tv-prototype-9be4b.firebaseapp.com', projectId: 'ai-tv-prototype-9be4b', apiKey: 'AIzaSyCoc5qKYkdsH9YQyfdjju9sA29q9MhEJyI'};
@@ -22,57 +46,97 @@ const loadAuth = () => auth ??= (async () => {
   const v = 'https://www.gstatic.com/firebasejs/12.7.0/firebase-', [a, m] = await Promise.all([import(v + 'app.js'), import(v + 'auth.js')]), o = m.getAuth(a.initializeApp(FB)); await o.authStateReady();
   return {o, login: () => m.signInWithPopup(o, new m.GoogleAuthProvider()), out: () => m.signOut(o)};
 })().catch(e => { auth = null; throw e; });
-function fireDb() {
-  const at = (id, q = '') => `${FB.databaseURL}/feedback${id ? '/' + id : ''}.json${q}`, all = new Map();
+function fireStore() {
+  const at = (path = '', q = '') => `${FB.databaseURL}/feedback${path}.json${q}`; let all = {};
   const send = async (url, method, body) => { const r = await fetch(url, {method, body: body && JSON.stringify(body)}); if (!r.ok) throw {code: r.status === 401 || r.status === 403 ? 'denied' : 'net'}; };
-  const c = {orderBy: () => c, limit: () => c,
-    onSnapshot: (f, fail) => {
+  const mine = async () => '?auth=' + await me.getIdToken(), now = {'.sv': 'timestamp'};
+  return {
+    watch(f, fail) {
       const es = new EventSource(at()); let got = false;
-      const emit = () => { got = true; f({docs: [...all].filter(([, v]) => v && typeof v.text === 'string').sort((a, b) => b[1].at - a[1].at).map(([id, v]) => ({id, data: () => v})), metadata: {fromCache: false}}); };
+      const put = (keys, v) => { if (!keys.length) { all = v || {}; return; } let o = all; for (const k of keys.slice(0, -1)) o = o[k] ??= {}; const k = keys.at(-1); v === null ? delete o[k] : o[k] = v; };
       const on = merge => e => {
-        const {path, data} = JSON.parse(e.data), [id, k] = path.split('/').slice(1);
-        if (!id) { if (!merge) all.clear(); for (const x in data || {}) data[x] === null ? all.delete(x) : all.set(x, data[x]); }
-        else if (k) all.set(id, {...all.get(id), [k]: data});
-        else if (data === null) all.delete(id); else all.set(id, merge ? {...all.get(id), ...data} : data);
-        emit();
+        const {path, data} = JSON.parse(e.data), keys = path.split('/').filter(Boolean);
+        if (merge) for (const k in data) put([...keys, ...k.split('/')], data[k]); else put(keys, data);
+        got = true; f(Object.entries(all).filter(([, v]) => v && typeof v.text === 'string'));
       };
       es.addEventListener('put', on(false)); es.addEventListener('patch', on(true)); es.onerror = () => { if (es.readyState === 2 && !got) fail(); };
     },
-    add: d => send(at(), 'POST', {...d, at: {'.sv': 'timestamp'}}),
-    doc: id => ({update: async d => send(at(id, '?auth=' + await me.getIdToken()), 'PATCH', d), delete: async () => send(at(id, '?auth=' + await me.getIdToken()), 'DELETE')})};
-  return {collection: () => c};
+    add: d => send(at(), 'POST', {...d, at: now}), status: async (id, status) => send(at('/' + id, await mine()), 'PATCH', {status}), del: async id => send(at('/' + id, await mine()), 'DELETE'),
+    reply: (id, d) => send(at(`/${id}/replies`), 'POST', {...d, at: now}), react: (id, key, on) => send(at(`/${id}/reacts/${key}`), on ? 'PUT' : 'DELETE', on || undefined),
+    unreply: async (id, ids) => { const a = await mine(); for (const r of ids) await send(at(`/${id}/replies/${r}`, a), 'DELETE'); }
+  };
 }
 
-const rows = new Map(); let col = null;
-const LABEL = {rejected: '리젝', resolved: '해결'};
+const rows = new Map(); let db = null;
+const LABEL = {rejected: '리젝', resolved: '해결'}, EMO = {up: ['따봉', '👍'], yep: ['넵', '<i class="yep">넵</i>']};
+const who = (() => { const n = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0'); try { return localStorage['tv-who'] ||= n() + n(); } catch { return n() + n(); } })(); // 내 반응을 알아보는 이 브라우저의 번호
 const when = t => new Date(t).toLocaleString('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-const setMenu = (li, on) => { li.querySelector('.nopt').setAttribute('aria-expanded', on); li.querySelector('.nact').hidden = !on; li.querySelector('[data-s=del]').textContent = '삭제'; delete li.dataset.sure; };
-function row(id) {
-  const li = document.createElement('li');
-  li.innerHTML = '<div><p></p><small></small></div><button type="button" class="nopt" aria-expanded="false">옵션</button><span class="nact" hidden><button type="button" data-s="rejected">리젝</button><button type="button" data-s="resolved">해결</button><button type="button" data-s="del">삭제</button></span>';
+const shut = el => { if (!el) return; const o = el.querySelector(':scope>.nopt'), d = el.querySelector(':scope>.nact [data-s=del],:scope>.nbar [data-s=del]'); if (o) { o.setAttribute('aria-expanded', false); el.querySelector(':scope>.nact').hidden = true; } d.textContent = '삭제'; delete el.dataset.sure; };
+const place = (ul, li, prev) => { const at = prev ? prev.nextSibling : ul.firstChild; if (at !== li) ul.insertBefore(li, at); return li; };
+
+/* 글 하나 또는 답변 하나. note는 글 번호, rid는 답변 번호(글이면 없음) */
+function row(note, rid) {
+  const li = document.createElement('li'), key = rid || note; li.className = rid ? 'nrep' : 'nitem';
+  li.innerHTML = `<div class="nb"><p></p><small></small></div>${rid ? '' : '<button type="button" class="nopt" aria-expanded="false">옵션</button><span class="nact" hidden><button type="button" data-s="rejected">리젝</button><button type="button" data-s="resolved">해결</button><button type="button" data-s="del">삭제</button></span>'}
+    <div class="nbar">${Object.entries(EMO).map(([k, [n, e]]) => `<button type="button" data-e="${k}" aria-label="${n}" aria-pressed="false">${e}<b></b></button>`).join('')}<button type="button" class="nre">답변</button>${rid ? '<button type="button" class="ndel" data-s="del">삭제</button>' : ''}</div><ul class="nsub"></ul>`;
   li.addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b || li.busy) return;
-    if (b.className === 'nopt') { const on = li.querySelector('.nact').hidden; rows.forEach(r => setMenu(r, r === li && on)); if (on) li.scrollIntoView({block: 'nearest'}); return; }
-    const s = b.dataset.s;
+    const b = e.target.closest('button'); if (!b || b.closest('li') !== li || b.closest('form') || li.busy) return;
+    if (b.className === 'nopt') { const on = li.querySelector('.nact').hidden; rows.forEach(shut); if (on) { b.setAttribute('aria-expanded', true); li.querySelector('.nact').hidden = false; } return; }
+    if (b.className === 'nre') return answer(li, note, rid);
+    const s = b.dataset.s, k = b.dataset.e;
     if (s === 'del' && !li.dataset.sure) { li.dataset.sure = 1; b.textContent = '한 번 더 누르면 삭제'; return; }
     li.busy = true; say('');
-    try { const d = col.doc(id); await (s === 'del' ? d.delete() : d.update({status: li.dataset.s === s ? 'open' : s})); setMenu(li, false); if (li.isConnected) li.querySelector('.nopt').focus(); else text.focus(); } catch (x) { say(why(x)); }
+    try {
+      if (k) await db.react(note, `${key}~${k}~${who}`, b.getAttribute('aria-pressed') !== 'true');
+      else if (s === 'del') { await (rid ? db.unreply(note, [rid, ...li.kids]) : db.del(note)); text.focus({preventScroll: true}); }
+      else { await db.status(note, li.dataset.s === s ? 'open' : s); shut(li); li.querySelector('.nopt').focus(); }
+    } catch (x) { say(why(x)); }
     li.busy = false;
   });
   return li;
 }
-function draw(docs) {
+/* 답변 쓰는 칸은 한 번에 하나만 열린다 */
+const af = document.createElement('form'); af.className = 'nans';
+af.innerHTML = '<input maxlength="30" placeholder="이름" aria-label="이름" autocomplete="off"><input maxlength="1000" placeholder="답변을 작성해 주세요" aria-label="답변" autocomplete="off"><button>등록</button>';
+const [an, at] = af.querySelectorAll('input'), ab = af.querySelector('button'); let aim = null;
+function answer(li, note, rid) {
+  if (af.parentNode === li) return af.remove();
+  if (aim?.key !== (rid || note)) at.value = '';
+  aim = {key: rid || note, note, rid}; an.value ||= name.value; li.insertBefore(af, li.querySelector(':scope>.nsub')); (an.value ? at : an).focus({preventScroll: true}); af.scrollIntoView({block: 'nearest'});
+}
+af.addEventListener('keydown', e => { if (e.key === 'Enter' && e.isComposing) e.preventDefault(); if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); const b = af.parentNode.querySelector('.nre'); af.remove(); b.focus(); } });
+af.addEventListener('submit', async e => {
+  e.preventDefault(); const t = at.value.trim(), n = an.value.trim(), to = aim; if (!t) return at.focus(); if (ab.disabled) return;
+  ab.disabled = true; say('');
+  try { await db.reply(to.note, {text: t, name: n, ...(to.rid ? {to: to.rid} : {})}); try { localStorage['tv-name'] = n; } catch {} name.value ||= n; if (aim === to) { at.value = ''; const li = af.parentNode; af.remove(); li?.querySelector('.nre').focus({preventScroll: true}); } }
+  catch (x) { say(why(x)); }
+  ab.disabled = false;
+});
+
+function draw(notes) {
   const seen = new Set(); let open = 0, prev = null;
-  for (const d of docs) {
-    const v = d.data(), s = LABEL[v.status] ? v.status : 'open'; seen.add(d.id); if (s === 'open') open++;
-    let li = rows.get(d.id); if (!li) rows.set(d.id, li = row(d.id));
-    li.dataset.s = s; li.querySelector('p').textContent = String(v.text ?? '');
-    li.querySelector('small').textContent = [v.name || '요청자 없음', v.at && when(v.at), LABEL[s]].filter(Boolean).join(' · ');
+  const get = (note, rid) => { const k = rid || note; seen.add(k); let li = rows.get(k); if (!li) rows.set(k, li = row(note, rid)); return li; };
+  const fill = (li, v, tail, reacts, to) => {
+    const p = li.querySelector('p'), t = String(v.text ?? ''); p.textContent = t; if (to) { const s = document.createElement('span'); s.textContent = '@' + to + ' '; p.prepend(s); }
+    li.querySelector('small').textContent = [v.name || (li.className === 'nitem' ? '요청자 없음' : '이름 없음'), v.at && when(v.at), tail].filter(Boolean).join(' · ');
+    for (const k in EMO) { const all = reacts.filter(r => r[1] === k), b = li.querySelector(`:scope>.nbar [data-e=${k}]`); b.querySelector('b').textContent = all.length || ''; b.setAttribute('aria-pressed', all.some(r => r[2] === who)); b.setAttribute('aria-label', `${EMO[k][0]} ${all.length}개`); }
+  };
+  for (const [id, v] of notes.sort((a, b) => b[1].at - a[1].at)) {
+    const s = LABEL[v.status] ? v.status : 'open', li = get(id), reps = Object.entries(v.replies || {}).filter(([, r]) => typeof r?.text === 'string').sort((a, b) => a[1].at - b[1].at), R = new Map(reps); if (s === 'open') open++;
+    const re = {}; for (const k in v.reacts || {}) { const r = k.split('~'); (re[r[0]] ||= []).push(r); }
+    li.dataset.s = s; fill(li, v, LABEL[s], re[id] || []); prev = place(list, li, prev);
     for (const k in LABEL) li.querySelector(`[data-s=${k}]`).textContent = LABEL[k] + (k === s ? ' 취소' : '');
-    const at = prev ? prev.nextSibling : list.firstChild; if (at !== li) list.insertBefore(li, at); prev = li;
+    // 답변은 글 아래, 답변의 답변은 그 답변 아래에 모인다. 더 깊은 답변은 누구에게 쓴 글인지 이름을 붙인다
+    const root = r => { let k = r; for (let n = 0; n < 99 && R.has(R.get(k).to); n++) k = R.get(k).to; return k; }, ends = new Map(), kids = new Map(); let end = null;
+    for (const [rid, r] of reps) for (let k = r.to, n = 0; R.has(k) && n < 99; k = R.get(k).to, n++) kids.set(k, [...kids.get(k) || [], rid]);
+    for (const [rid, r] of reps) {
+      const top = root(rid), el = get(id, rid); el.kids = kids.get(rid) || [];
+      fill(el, r, '', re[rid] || [], top !== rid && r.to !== top ? R.get(r.to).name || '이름 없음' : '');
+      if (top === rid) end = place(li.querySelector(':scope>.nsub'), el, end); else ends.set(top, place(get(id, top).querySelector(':scope>.nsub'), el, ends.get(top)));
+    }
   }
   for (const [id, li] of rows) if (!seen.has(id)) { li.remove(); rows.delete(id); }
-  $('#nempty').hidden = docs.length > 0; $('#nempty').textContent = '아직 등록된 요청이 없어요.';
+  $('#nempty').hidden = notes.length > 0; $('#nempty').textContent = '아직 등록된 요청이 없어요.';
   cnt.textContent = open; cnt.hidden = !open; bub.setAttribute('aria-label', `수정 요청 사항, 확인할 글 ${open}개`);
 }
 
@@ -95,13 +159,11 @@ function gate() {
 
 const off = '여기서는 요청을 저장할 수 없어요. claude.ai에 로그인한 뒤 다시 열어 주세요.';
 const ready = (async () => {
-  let db = null; try { db = await window.claude?.use('db'); } catch {}
-  if (!db && shared) { db = fireDb(); gate(); } else if (!db && local) db = localDb();
+  let c = null; try { c = await window.claude?.use('db'); } catch {}
+  if (c || !shared && local) db = packStore(c || localDb()); else if (shared) { db = fireStore(); gate(); }
   if (!db) { $('#nempty').hidden = true; say(off); return; }
-  col = db.collection('feedback');
   const slow = setTimeout(() => say('글을 아직 불러오지 못했어요. 연결되면 자동으로 나타나요.'), 10000); let loaded = false;
-  col.orderBy('at', 'desc').limit(1000).onSnapshot(s => { if (s.metadata.fromCache && !s.docs.length) return; if (!s.metadata.fromCache && !loaded) { loaded = true; clearTimeout(slow); say(''); } draw(s.docs); },
-    () => { clearTimeout(slow); say('글을 불러오지 못했어요. 새로고침해 주세요.'); });
+  db.watch(notes => { if (!loaded) { loaded = true; clearTimeout(slow); say(''); } draw(notes); }, () => { clearTimeout(slow); say('글을 불러오지 못했어요. 새로고침해 주세요.'); });
 })();
 
 form.addEventListener('submit', async e => {
@@ -109,11 +171,11 @@ form.addEventListener('submit', async e => {
   save.disabled = true; save.textContent = '저장 중'; say('');
   await ready;
   try {
-    if (!col) throw 0;
-    const n = name.value.trim(); await col.add({text: t, name: n, status: 'open', at: Date.now()});
+    if (!db) throw 0;
+    const n = name.value.trim(); await db.add({text: t, name: n, status: 'open'});
     try { localStorage['tv-name'] = n; } catch {}
     if (text.value.trim() === t) text.value = ''; list.scrollTop = 0;
-  } catch (x) { say(col ? why(x) : off); }
+  } catch (x) { say(db ? why(x) : off); }
   save.disabled = false; save.textContent = '저장'; text.focus();
 });
 const show = on => { box.hidden = !on; bub.setAttribute('aria-expanded', on); if (on) text.focus(); else bub.focus(); };

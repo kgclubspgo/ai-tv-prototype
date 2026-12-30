@@ -6,6 +6,32 @@ const won = n => n.toLocaleString('ko-KR') + '원';
 const I = {cast: '<path d="M4 9V5h16v14h-6M4 13a6 6 0 0 1 6 6M4 17a2 2 0 0 1 2 2"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', go: '<path d="M5 12h14M13 6l6 6-6 6"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', hdmi: '<path d="M4 8h16v5l-3 4H7l-3-4zM8 12h8"/>', more: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M17 14v6M14 17h6"/>', play: '<path d="M7 5l12 7-12 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>'};
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const SUN = `<svg class="wx" viewBox="0 0 48 48" role="img" aria-label="맑음"><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9.2 9.2l4.2 4.2M34.6 34.6l4.2 4.2M38.8 9.2l-4.2 4.2M13.4 34.6l-4.2 4.2" stroke="#f6b45c" stroke-width="3.6" stroke-linecap="round"/><circle cx="24" cy="24" r="10.5" fill="url(#gSun)"/><ellipse cx="20.5" cy="19.5" rx="4.6" ry="3" fill="#fff" opacity=".6" transform="rotate(-35 20.5 19.5)"/></svg>`;
+/* 실제 시각과 날씨. 시각은 보는 사람의 기기, 날씨는 서울 기준(Open-Meteo). 날씨를 못 받으면 처음 문구를 그대로 둔다 */
+const wx = (label, body) => `<svg class="wx" viewBox="0 0 48 48" role="img" aria-label="${label}">${body}</svg>`;
+const CLOUD = (c = '#fff', y = 0) => `<path transform="translate(0 ${y})" d="M14 37a8.5 8.5 0 0 1-.6-17A12 12 0 0 1 36.200 18.600 9.300 9.300 0 0 1 35 37Z" fill="${c}"/>`;
+const drops = (c, d) => `<path d="${d}" stroke="${c}" stroke-width="3.4" stroke-linecap="round" fill="none"/>`, MOON = '<path d="M31 6A18 18 0 1 0 42 30 15 15 0 0 1 31 6Z" fill="#ffe39a"/>';
+const WX = {
+  sun: () => SUN, moon: () => wx('맑은 밤', MOON), cloud: () => wx('흐림', CLOUD('#d3dcec', -5) + CLOUD('#fff', 3)),
+  part: night => wx('구름 조금', (night ? `<g transform="translate(14 -2) scale(.7)">${MOON}</g>` : '<circle cx="32" cy="15" r="10" fill="url(#gSun)"/>') + CLOUD('#fff', 3)),
+  rain: () => wx('비', CLOUD('#fff', -8) + drops('#8fc4ff', 'M15 36l-2 6M25 36l-2 6M35 36l-2 6')), snow: () => wx('눈', CLOUD('#fff', -8) + drops('#fff', 'M14 37v.1M24 37v.1M34 37v.1M19 43.500v.1M29 43.500v.1')),
+  fog: () => wx('안개', CLOUD('#ffffffd9', -9) + drops('#ffffffd9', 'M9 36h30M14 43h20')), storm: () => wx('천둥번개', CLOUD('#fff', -8) + '<path d="M26 27l-8 11h6l-2 8 9-12h-6l3-7Z" fill="#ffd24a"/>')
+};
+// 날씨 번호(WMO) → [이름, 그림, 문장]
+const sky = c => c === 0 ? ['맑음', 'sun', '맑아요'] : c <= 2 ? ['구름 조금', 'part', '구름이 조금 있어요'] : c === 3 ? ['흐림', 'cloud', '흐려요'] : c <= 48 ? ['안개', 'fog', '안개가 꼈어요'] : c >= 95 ? ['천둥번개', 'storm', '천둥번개가 쳐요'] : c >= 71 && c <= 77 || c === 85 || c === 86 ? ['눈', 'snow', '눈이 와요'] : ['비', 'rain', '비가 와요'];
+const deg = t => (t = Math.round(t), t < 0 ? `영하 ${-t}도` : `${t}도`);
+let air = {code: 0, t: -2, max: 5, day: 1};
+const wxIcon = () => { const k = sky(air.code)[1]; return k === 'sun' && !air.day ? WX.moon() : WX[k](!air.day); }, wxLine = () => `${wxIcon()}${sky(air.code)[0]}, ${deg(air.t)}`;
+const clock = (d = new Date()) => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`, today = () => new Date().toLocaleDateString('ko-KR', {month: 'long', day: 'numeric', weekday: 'long'});
+const part = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? '아침' : h >= 11 && h < 17 ? '오후' : h >= 17 && h < 22 ? '저녁' : '밤'; }, hail = () => part() === '밤' ? '편안한 밤입니다' : `좋은 ${part()}입니다`;
+const live = () => { for (const [k, f] of [['clock', clock], ['today', today]]) document.querySelectorAll(`[data-t=${k}]`).forEach(x => { const v = f(); if (x.textContent !== v) x.textContent = v; }); };
+const weather = async () => {
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max&timezone=Asia%2FSeoul&forecast_days=1'), {current: c, daily: d} = await r.json();
+    if (![c.temperature_2m, c.weather_code, d.temperature_2m_max[0]].every(Number.isFinite)) return;
+    air = {code: c.weather_code, t: c.temperature_2m, max: d.temperature_2m_max[0], day: c.is_day}; document.querySelectorAll('[data-t=wx]').forEach(x => x.innerHTML = wxLine());
+  } catch {}
+};
+setInterval(live, 2000); weather(); setInterval(weather, 9e5);
 const btn = (a, t, c = '') => `<button class="f btn ${c}" data-a="${a}">${t}</button>`;
 
 let st = 'off', sheet = null, playing = true, vol = 18, vpos = 0, track = 0, musicOn = true, color = 0, plan = 0, last = '시청', busy = false, timers = [], ctrlT, slideT, photos = null, micOK = false, rec = null, user = false;
@@ -22,7 +48,7 @@ const PLANS = [['기본', '음성 검색과 날씨, 일정 안내', 0], ['AI 플
 // 홈 카드: 게스트와 각자의 프로필이 다르다
 const GUEST = [['watch', '시청'], ['music', '음악'], ['family', '패밀리'], ['rec', '추천']];
 // 리모컨을 쥔 사람. 시연 메뉴의 ‘사람 변경’으로 바꾸고, 지문을 대면 이 사람으로 인증된다
-const WHO = [{n: '현우', f: 'hyunwoo', t: [['watch', '시청'], ['youtube', '유튜브', 1], ['netflix', '넷플릭스', 1], ['sports', '스포츠']]}, {n: '수인', f: 'suin', s: '좋아하는 아침 음악을 모아 뒀어요.', t: [['watch', '시청'], ['disney', '디즈니+', 1], ['music', '음악'], ['family', '패밀리']]}];
+const WHO = [{n: '현우', f: 'hyunwoo', t: [['watch', '시청'], ['youtube', '유튜브', 1], ['netflix', '넷플릭스', 1], ['sports', '스포츠']]}, {n: '수인', f: 'suin', s: () => `좋아하는 ${part()} 음악을 모아 뒀어요.`, t: [['watch', '시청'], ['disney', '디즈니+', 1], ['music', '음악'], ['family', '패밀리']]}];
 let who = WHO[0];
 const GAMES = [['농구', '인천 코멧 대 대전 파일럿', '오후 5:00'], ['배구', '수원 스파크 대 광주 메이플', '오후 7:00'], ['축구', '제주 마린 대 강릉 파인', '오후 7:30'], ['아이스하키', '춘천 글레이셔 대 안양 볼트', '오후 9:00']];
 
@@ -32,8 +58,8 @@ const VIEW = {
     <div class="day games"><h2>오늘 경기</h2><ul>${GAMES.map(([k, t, h]) => `<li><div><b>${t}</b><span>${k}</span></div><b>${h}</b></li>`).join('')}</ul>${btn('alarm', '경기 시작 알림 받기', 'pri')}</div></div></section>`,
   off: () => `<section class="scr off"><div class="glare abs"></div><p>리모컨의 전원을 눌러 TV를 켜세요</p><div class="led abs"></div></section>`,
   boot: () => `<section class="scr boot"></section>`,
-  home: () => `<section class="scr home"><div class="top"><div class="when"><b>7:42</b><div>12월 29일 화요일<br>${SUN}맑음, 영하 2도</div></div><div class="row"><div class="me" role="status">${user ? `<i class="av">${face(who.f)}</i><b>${who.n}</b>` : `<i class="av">${print()}</i><b id="as">게스트</b>`}</div><button class="f btn sub" data-a="go:subs"><i class="orb"></i>AI 구독</button></div></div>
-    <div class="say"><h1>${user ? who.n + '님, ' : ''}좋은 아침입니다</h1><p>${user ? who.s ? who.s : vpos ? '보던 ‘빛나라 은수’ 예고편을 이어서 볼 수 있어요.' : '‘빛나라 은수’ 예고편이 새로 올라왔어요.' : '오늘은 무엇을 함께 볼까요?'}</p></div>
+  home: () => `<section class="scr home"><div class="top"><div class="when"><b data-t="clock">${clock()}</b><div><span data-t="today">${today()}</span><br><span data-t="wx">${wxLine()}</span></div></div><div class="row"><div class="me" role="status">${user ? `<i class="av">${face(who.f)}</i><b>${who.n}</b>` : `<i class="av">${print()}</i><b id="as">게스트</b>`}</div><button class="f btn sub" data-a="go:subs"><i class="orb"></i>AI 구독</button></div></div>
+    <div class="say"><h1>${user ? who.n + '님, ' : ''}${hail()}</h1><p>${user ? who.s ? who.s() : vpos ? '보던 ‘빛나라 은수’ 예고편을 이어서 볼 수 있어요.' : '‘빛나라 은수’ 예고편이 새로 올라왔어요.' : '오늘은 무엇을 함께 볼까요?'}</p></div>
     <div class="tiles">${(user ? who.t : GUEST).map(([k, t, app]) => `<button class="f tile" data-a="${app ? 'app' : 'go'}:${app ? t : k}" data-n="${t}">${app ? `<img class="ico" src="icons/${k}.jpg" alt="">` : TILE[k]()}<b>${t}</b></button>`).join('')}</div></section>`,
   watch: () => `<section class="scr watch"><h2>${user ? '보던 콘텐츠' : '지금 인기 있는 콘텐츠'}</h2><div class="cont">
     ${[['play', '빛나라 은수', '예고편', POSTER, vpos / 52 * 100], ['x:심해의 이웃들', '심해의 이웃들', '다큐멘터리 2부', SEA, 34], ['x:오늘의 한 그릇', '오늘의 한 그릇', '떡볶이 편', COOK, 81]].map(([a, t, s, g, p], i) => `<button class="f card paused ${i ? '' : 'wide'}" data-a="${a}">${g}<span class="cap"><b>${t}</b>${s}${user && p ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}</span></button>`).join('')}</div>
@@ -42,14 +68,14 @@ const VIEW = {
     <div class="ctrl"><h2>빛나라 은수 예고편</h2><div class="bar"><i id="pb"></i></div><span class="time" id="tm"></span></div>
     <div id="sheet" aria-live="polite"></div></section>`,
   music: () => { const t = TRACKS[track]; return `<section class="scr music"><div class="now"><svg class="disc" viewBox="0 0 320 320" aria-hidden="true"><g class="${musicOn ? 'spin' : ''}"><circle cx="160" cy="160" r="156" fill="url(#gG)" stroke="#fff" stroke-width="2"/><circle cx="160" cy="160" r="128" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><circle cx="160" cy="160" r="98" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path d="M160 160L60 40A158 158 0 0 1 110 10Z" fill="#fff" opacity=".5"/><circle cx="160" cy="160" r="62" fill="${t[2]}"/><path d="M160 98A62 62 0 0 1 160 222Z" fill="#fff" opacity=".45"/></g><circle cx="160" cy="160" r="8" fill="#fff"/></svg>
-    <div><p>아침에 듣기 좋은 음악</p><h1>${t[0]}</h1><p>${t[1]}</p><div class="bar"><i style="width:${22 + track * 11}%"></i></div><div class="row">${btn('mt', musicOn ? ic('pause') + '일시정지' : ic('play') + '재생', 'pri')}${btn('mn', '다음 곡')}</div></div></div>
+    <div><p>${part()}에 듣기 좋은 음악</p><h1>${t[0]}</h1><p>${t[1]}</p><div class="bar"><i style="width:${22 + track * 11}%"></i></div><div class="row">${btn('mt', musicOn ? ic('pause') + '일시정지' : ic('play') + '재생', 'pri')}${btn('mn', '다음 곡')}</div></div></div>
     <div class="list">${TRACKS.map((t, i) => `<button class="f alb" data-a="tr:${i}" aria-pressed="${i === track}"><i style="background:radial-gradient(circle at 70% 34%,#ffffffd9,#ffffff40 34%,transparent 62%),${t[2]}"></i><b>${t[0]}</b><span>${t[1]}</span></button>`).join('')}</div></section>`; },
   family: () => `<section class="scr fam"><div class="top"><h1>우리 가족</h1>${btn('photos', '내 사진으로 바꾸기', 'sub')}</div><div class="famg"><div class="phs">${pics().slice(0, 4).map((p, i) => `<button class="f ph" data-a="amb:${i}" aria-label="${esc(p.t)} 크게 보기">${p.h()}<span>${esc(p.t)}</span></button>`).join('')}</div>
     <div class="day"><h2>오늘 가족 일정</h2><ul>${[['wife', '지은', '치과 예약', '오후 2:00'], ['son', '도윤', '축구 교실', '오후 4:30'], ['kid', '하린', '피아노 학원', '오후 5:00'], ['gran', '할머니', '영상 통화', '오후 8:00']].map(([w, n, t, h]) => `<li>${face(w)}<div><b>${n}</b><span>${t}</span></div><b>${h}</b></li>`).join('')}</ul>${btn('x:영상 통화', '할머니께 영상 통화', 'pri')}</div></div></section>`,
   rec: () => `<section class="scr rec"><h1>${user ? who.n + '님을 위한 추천' : '오늘의 추천'}</h1><p class="lead">${user ? '최근 일주일 동안 본 콘텐츠를 바탕으로 골랐어요' : '많은 분들이 함께 보고 있는 콘텐츠예요'}</p><div class="recs">${[['play', '빛나라 은수', user ? '가족 드라마를 좋아하셔서' : '드라마', POSTER], ['x:화성에서 온 편지', '화성에서 온 편지', user ? '다큐멘터리를 끝까지 보셔서' : '다큐멘터리', pic('mars', 'webp')], ['x:비 오는 날의 우산', '비 오는 날의 우산', user ? '잔잔한 드라마를 좋아하셔서' : '드라마', pic('rain', 'webp')], ['x:심해의 이웃들', '심해의 이웃들', user ? '아이들과 함께 보기 좋아서' : '다큐멘터리', SEA]].map(([a, t, s, g]) => `<button class="f card paused" data-a="${a}">${g}<span class="cap"><b>${t}</b><p>${s}</p></span></button>`).join('')}</div></section>`,
   subs: () => `<section class="scr subs"><h1>AI 구독</h1><p class="lead">요금제를 고르고 지문으로 바로 시작하세요. 금액은 시연용 예시입니다.</p><div class="plans">${PLANS.map((p, i) => `<button class="f plan" data-a="plan:${i}"><b>${p[0]}</b><span>${p[1]}</span><span class="price">${p[2] ? '월 ' + won(p[2]) : '무료'}</span><span>${i === plan ? '이용 중' : '선택하기'}</span></button>`).join('')}</div></section>`,
   subpay: () => `<section class="scr auth"><h1 id="at">${PLANS[want][0]} 구독을 시작할까요?</h1>${print()}<p id="as">${PLANS[want][2] ? '월 ' + won(PLANS[want][2]) + '. ' : ''}지문 센서에 손가락을 올리면 구독이 시작됩니다</p></section>`,
-  amb: () => `<section class="scr amb ${ambSet === PH ? '' : 'low'}">${ambSet.map((p, i) => `<div class="im ${i === slide ? 'on' : ''}">${p.h()}</div>`).join('')}<div class="leg"><b>7:42</b><span id="cap">${esc(ambSet[slide].t)}</span></div><div id="gr"></div></section>`
+  amb: () => `<section class="scr amb ${ambSet === PH ? '' : 'low'}">${ambSet.map((p, i) => `<div class="im ${i === slide ? 'on' : ''}">${p.h()}</div>`).join('')}<div class="leg"><b data-t="clock">${clock()}</b><span id="cap">${esc(ambSet[slide].t)}</span></div><div id="gr"></div></section>`
 };
 let want = 1, slide = 0, app = '', appFrom = 'home', wantFamily = false;
 const AMB = ['photos/family1.webp', 'photos/family2.png'].map(u => ({t: '12월 29일 화요일', h: () => `<img src="${u}" alt="가족 사진">`})); // TV를 끄면 나오는 사진
@@ -169,8 +195,8 @@ function answer(t) {
   if (has(/드라마|이어|보던|은수|빛나/)) return go('play');
   if (has(/시청|티비|TV|앱/i)) return go('watch');
   if (has(/^홈|홈으로|처음/)) return go('home');
-  if (has(/몇 ?시|시간/)) return reply('지금은 오전 7시 42분이에요.');
-  if (has(/날씨|추워|기온/)) return reply('오늘은 맑고 영하 2도예요. 낮에는 5도까지 올라요.', SUN);
+  if (has(/몇 ?시|시간/)) return reply(`지금은 ${new Date().toLocaleTimeString('ko-KR', {hour: 'numeric', minute: 'numeric'}).replace(/(\d+):0?(\d+)/, (_, h, m) => +m ? `${h}시 ${m}분` : `${h}시`)}이에요.`.replace('시이에요', '시예요'));
+  if (has(/날씨|추워|기온/)) return reply(`지금 서울은 ${sky(air.code)[2]}. 기온은 ${deg(air.t)}, 오늘 최고 기온은 ${deg(air.max)}예요.`, wxIcon());
   if (has(/가방/)) return reply('드라마를 보면서 물어보시면 화면 속 가방을 찾아드릴게요.');
   reply(st === 'play' ? '이 프로토타입은 장소와 가방에 대해 답할 수 있어요. 위의 질문을 골라 보세요.' : '이 프로토타입은 드라마, 음악, 가족 일정, 추천, 날씨를 도와드려요.');
 }
