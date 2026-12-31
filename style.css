@@ -27,6 +27,10 @@ svg{display:block}
 /* 배경 세 장이 8초씩 머물고 6초 동안 섞이며 차례로 바뀐다. 값은 #tv가 들고 있어 화면이 바뀌어도 끊기지 않는다 */
 @property --s2{syntax:'<number>';inherits:true;initial-value:0}
 @property --s3{syntax:'<number>';inherits:true;initial-value:0}
+/* TV 위에서는 매직 리모컨 포인터처럼 둥근 물방울 커서. 뾰족한 끝이 누르는 자리다 */
+#tv,#tv *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 46 46' stroke-linejoin='round'%3E%3Cpath d='M4.9 7Q4.2 4.2 7 4.9C15.5 7 29.6 10.4 36 16.8A13.6 13.6 0 1 1 16.8 36C10.4 29.6 7 15.5 4.9 7Z' fill='none' stroke='%23431a22' stroke-opacity='.28' stroke-width='6'/%3E%3Cpath d='M4.9 7Q4.2 4.2 7 4.9C15.5 7 29.6 10.4 36 16.8A13.6 13.6 0 1 1 16.8 36C10.4 29.6 7 15.5 4.9 7Z' fill='%23e8152b' fill-opacity='.1' stroke='%23fbe3dc' stroke-width='3.6'/%3E%3C/svg%3E") 3 3,pointer}
+/* 누르는 동안 안쪽이 진해진다 */
+.press #tv,.press #tv *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 46 46' stroke-linejoin='round'%3E%3Cpath d='M4.9 7Q4.2 4.2 7 4.9C15.5 7 29.6 10.4 36 16.8A13.6 13.6 0 1 1 16.8 36C10.4 29.6 7 15.5 4.9 7Z' fill='none' stroke='%23431a22' stroke-opacity='.28' stroke-width='6'/%3E%3Cpath d='M4.9 7Q4.2 4.2 7 4.9C15.5 7 29.6 10.4 36 16.8A13.6 13.6 0 1 1 16.8 36C10.4 29.6 7 15.5 4.9 7Z' fill='%23e8152b' fill-opacity='.6' stroke='%23fbe3dc' stroke-width='3.6'/%3E%3C/svg%3E") 3 3,pointer}
 #tv{animation:sky 42s ease-in-out infinite}
 @keyframes sky{0%,19%{--s2:0;--s3:0}33.3%,52.4%{--s2:1;--s3:0}66.6%{--s2:1;--s3:1}66.7%,85.7%{--s2:0;--s3:1}100%{--s2:0;--s3:0}}
 .scr{isolation:isolate}.scr:not(.off,.amb,.play)::before,.scr:not(.off,.amb,.play)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background-size:cover;background-position:center;background-blend-mode:multiply}
@@ -336,6 +340,7 @@ dt{color:var(--soft);font-size:1.35rem;line-height:1.4}dd{margin:0;font-weight:6
 /* 롤오버하면 색이 뒤집힌다. 이미 어두운 버튼은 밝게 뒤집힌다 */
 #menu button:focus-visible{outline:0;background:#232b57;border-color:#232b57;color:#fff}
 @media(hover:hover){#menu button:hover{background:#232b57;border-color:#232b57;color:#fff}#menu button.tipb:hover{background:#fff;border-color:#dadada;color:var(--ink)}}
+#menu button:disabled{background:#ffffff80!important;border-color:#dadada!important;color:#141a3666!important;cursor:not-allowed}
 .float button:focus-visible{outline:calc(.3rem*var(--u)) solid #fff}
 /* 테스트 의견 */
 #bubble{left:calc(1.2rem*var(--u));bottom:calc(1.1rem*var(--u));z-index:22}
@@ -376,10 +381,30 @@ dt{color:var(--soft);font-size:1.35rem;line-height:1.4}dd{margin:0;font-weight:6
 .nbox{flex:0 1 auto;display:flex;flex-direction:column;min-height:max(calc(3.8rem*var(--u)),34px);margin-top:calc(-.5rem*var(--u))}.nfold{flex:none;display:flex;align-items:center;gap:calc(.7rem*var(--u));width:100%;height:max(calc(3.8rem*var(--u)),34px);padding:0 calc(1.1rem*var(--u));border-radius:calc(1.2rem*var(--u));background:#fff}
 .nfold b{font-weight:600;color:var(--soft)}.nfold svg{width:calc(1.8rem*var(--u));min-width:16px;margin-left:auto;transition:rotate .2s}.nfold[aria-expanded=true] svg{rotate:180deg}
 #notes .nbox .nl{max-height:max(calc(26rem*var(--u)),170px)}#notes:has(.nfold[aria-expanded=true]) #nlist{max-height:max(calc(20rem*var(--u)),110px)}.nbox .nl:empty::before{content:'아직 없어요';display:block;padding:calc(.9rem*var(--u)) calc(.8rem*var(--u));color:var(--soft)}#notes.guest [data-b=deleted]{display:none}
+/* 가로로 좁은 창에서는 말풍선이 메뉴 위로 올라간다 */
+@media(max-width:1190px) and (min-aspect-ratio:1/1){#bubble{bottom:112px}#notes{bottom:164px;max-height:calc(100vh - 180px)}}
 /* 세로로 긴 창에서는 TV 아래에 리모컨을 크게 놓는다. TV 화면은 그대로다 */
 @media(max-aspect-ratio:1/1){:root{--u:1;--r:1;font-size:calc(100vw/125);--tx:2.5rem;--ty:calc(3rem + 44px)}
 #prd{left:12px;right:12px;top:8px;display:flex;align-items:center;justify-content:space-between}#prd h1{font-size:min(19px,4.8vw)}#prd button{margin:0}#prdlist{top:calc(100% + 6px);left:auto;right:0;width:min(340px,100%);max-height:calc(100vh - 140px);padding:14px 16px}#prdlist>li+li{margin-top:9px;padding-top:9px}
 #set::before{display:none}
 #remote{zoom:var(--z,1);left:calc(50vw/var(--z,1));translate:-50%;top:auto;bottom:calc((36px + var(--mh,200px))/var(--z,1))}
 #menu{font-size:clamp(11px,3vw,13px);gap:8px;max-width:calc(100vw - 12px)}#menu h2{margin:0 0 3px 10px;font-size:11px}#menu h2+div{gap:4px;padding:5px;border-radius:21px}#menu button,#menu .pop button{height:32px;padding:0 clamp(6px,2.6vw,14px);border-radius:16px}}
+/* 전체 화면 버튼: 아래 메뉴와 구분되는 짙은 네모 버튼 */
+#wide{position:fixed;right:40px;top:24px;z-index:22;display:flex;align-items:center;gap:8px;height:38px;padding:0 15px 0 12px;border-radius:11px;background:#232b57;color:#fff;font-size:13px;font-weight:650;white-space:nowrap;box-shadow:0 8px 18px -8px #1d244a99;transition:background-color .15s}
+#wide svg{width:17px;height:17px}#wide:focus-visible{outline:3px solid #8f9fe0}@media(hover:hover){#wide:hover{background:#3b4785}}
+@media(max-aspect-ratio:1/1){#wide{right:12px;top:8px;width:30px;height:30px;padding:0;justify-content:center;border-radius:9px}#wide span{display:none}#prd{right:48px}#prd h1{font-size:min(18px,4.2vw)}#menu [aria-labelledby=mg1] h2+div>button{font-size:clamp(9.5px,2.65vw,13px);padding:0 clamp(4px,1.3vw,14px)}}
+/* TV 전체 화면: 16:9 화면을 창에 맞춰 가장 크게 놓고 남는 곳은 검게 둔다 */
+:root.full{--r:.74;--rb:calc(max(3.8rem,32px) + 3.2rem);font-size:min(100vw/120,100vh/67.5);--tx:calc(50vw - 60rem);--ty:calc(50vh - 33.75rem);background:#000}
+.full #set{background:#000}.full :is(#set i,#set b,#prd,#wide,#menu,#bubble,#notes){display:none!important}.full #set::before{display:none}.full #tv{border-radius:0}
+#exit,#rtab{display:none}
+/* 나가기는 리모컨에 붙어 있어 리모컨과 함께 숨고 나온다 */
+:root.full #remote #exit{display:block;position:absolute;left:50%;top:calc(100% + 1.2rem);transform:translateX(-50%);height:max(3.8rem,32px);padding:0 max(1.6rem,14px);border-radius:max(1.9rem,16px);background:#141a36b3;color:#fff;box-shadow:inset 0 0 0 1px #ffffff2e;font-size:max(1.4rem,12px);font-weight:600;white-space:nowrap;transition:background-color .15s}
+:root.full #remote #exit:focus-visible{outline:.3rem solid #8f9fe0}@media(hover:hover){:root.full #remote #exit:hover{background:#3b4785}}
+/* 가상 리모컨: 오른쪽 아래에 떠 있고, 벽에 붙은 화살표로 벽 속에 숨긴다 */
+:root.full #remote:is(.old,:not(.old)){zoom:1;left:auto;top:auto;right:calc(max(2.8rem,24px) + 3.5rem*var(--r));bottom:var(--rb);translate:0;cursor:default}
+:root.full .glide #remote{transition:translate .4s cubic-bezier(.3,.8,.3,1),visibility .4s!important}
+:root.full .stow #remote:is(.old,:not(.old)){translate:calc(100% + 10rem);visibility:hidden}
+.full #rtab{display:grid;place-items:center;position:fixed;right:0;bottom:calc(var(--rb) + 47rem*var(--r)/2 - 3.6rem);z-index:21;width:max(2.8rem,24px);height:max(7.2rem,56px);border-radius:1.4rem 0 0 1.4rem;background:#141a36b3;color:#fff;box-shadow:inset 0 0 0 1px #ffffff2e;transition:background-color .15s}
+#rtab svg{width:max(1.8rem,16px);height:max(1.8rem,16px);transition:rotate .3s}.stow #rtab svg{rotate:180deg}#rtab:focus-visible{outline:.3rem solid #8f9fe0}@media(hover:hover){#rtab:hover{background:#3b4785}}
+@media(max-aspect-ratio:1/1){:root.full{--r:1.7}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

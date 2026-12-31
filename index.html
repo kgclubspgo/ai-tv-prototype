@@ -87,12 +87,16 @@
     <button data-k="alexa" style="left:49.30%;top:62.96%;width:38.50%;height:3.49%" aria-label="알렉사"></button>
   </div>
   <div class="grip"><span>리모컨</span><button data-k="hide" aria-label="리모컨 접기 또는 펼치기"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg></button></div>
+  <button type="button" id="exit" data-k="full">전체 화면 나가기</button>
 </aside>
+<button type="button" id="wide" data-k="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>전체 화면</span></button>
+<button type="button" id="rtab" data-k="tab" aria-label="리모컨 숨기기" aria-expanded="true" aria-controls="remote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 <aside id="menu" class="float" aria-label="시연 메뉴">
-  <div role="group" aria-labelledby="mg1"><h2 id="mg1">사용자 행동</h2><div><button data-k="change">사용자 변경 (게스트)</button><button data-k="range" aria-expanded="false" aria-controls="far">TV 시청 거리 (2m)</button><button data-k="person" aria-expanded="false" aria-controls="crowd">TV 앞에 사람 (1명)</button></div></div>
+  <div role="group" aria-labelledby="mg1"><h2 id="mg1">사용자 행동</h2><div><button data-k="change" aria-expanded="false" aria-controls="whos">사용자 변경 (게스트)</button><button data-k="range" aria-expanded="false" aria-controls="far">TV 시청 거리 (2m)</button><button data-k="person" aria-expanded="false" aria-controls="crowd">TV 앞에 사람 (1명)</button><button data-k="come">사람 다가오기</button></div></div>
   <div role="group" aria-labelledby="mg2"><h2 id="mg2">리모컨</h2><div><button data-k="remote">리모컨 변경 (신형)</button></div></div>
   <div role="group" aria-labelledby="mg3"><h2 id="mg3">AI 구독</h2><div><button data-plan="0">Free</button><button data-plan="1">AI Plus</button></div></div>
   <div role="group" aria-labelledby="mg4"><h2 id="mg4">제품군별 AI 최적화</h2><div><button data-tier="Low">Low</button><button data-tier="Mid">Mid</button><button data-tier="End">End</button></div></div>
+  <div id="whos" class="pop" hidden role="group" aria-label="사용자"><button data-n="0">현우</button><button data-n="1">수인</button><button data-n="2">게스트</button></div>
   <div id="crowd" class="pop" hidden role="group" aria-label="TV 앞에 있는 사람"><button data-n="0">없음</button><button data-n="1">1명</button><button data-n="2">2명</button><button data-n="4">4명 (아이 포함)</button></div>
   <div id="far" class="pop" hidden role="group" aria-label="TV 시청 거리"><button data-n="0.5">0.5m</button><button data-n="2">2m</button><button data-n="10">10m</button></div>
 </aside>
