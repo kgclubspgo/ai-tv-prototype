@@ -35,7 +35,7 @@ setInterval(live, 2000); weather(); setInterval(weather, 9e5);
 const btn = (a, t, c = '') => `<button class="f btn ${c}" data-a="${a}">${t}</button>`;
 
 let st = 'off', sheet = null, playing = true, vol = 18, vpos = 0, track = 0, musicOn = true, color = 0, plan = 0, last = '시청', busy = false, timers = [], ctrlT, slideT, photos = null, micOK = false, rec = null, user = false;
-const pic = (n, x) => `<img class="poster ${n}" src="thumbs/${n}.${x}" alt="">`, POSTER = pic('eunsu', 'webp'), SEA = '<span class="poster sea"><img class="fg" src="thumbs/sea.png" alt=""></span>', COOK = pic('cook', 'webp');
+const pic = (n, x) => `<img class="poster ${n}" src="thumbs/${n}.${x}" alt="">`, POSTER = pic('eunsu', 'webp'), SEA = '<span class="poster sea"><img class="fg" src="thumbs/sea.webp" alt=""></span>', COOK = pic('cook', 'webp');
 const later = (f, ms) => timers.push(setTimeout(f, ms));
 const clearT = () => { timers.forEach(clearTimeout); timers = []; busy = false; tv.classList.remove('scan', 'okay'); };
 
@@ -43,24 +43,31 @@ const COLORS = [['레드', '#a83a3c', '#7c2429'], ['네이비', '#46557f', '#2e3
 const TRACKS = [['느린 아침', '오르막 산책', '#8fb4da'], ['창가의 빛', '윤슬', '#b3aede'], ['첫차', '도시의 새벽', '#d4b0d6'], ['커피 두 잔', '모닝 재즈 트리오', '#e8adb3'], ['눈 오는 골목', '겨울 소품집', '#93bccb']];
 const APPS = [['넷플릭스', 'netflix'], ['티빙', 'tving'], ['유튜브', 'youtube'], ['디즈니+', 'disney'], ['쿠팡플레이', 'coupangplay'], ['웨이브', 'wavve'], ['왓챠', 'watcha'], ['LG채널'], ['Apple TV', 'appletv']];
 const LGCH = `<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#a50034"/><text x="50" y="52" text-anchor="middle" font-size="42" font-weight="800" fill="#fff">LG</text><text x="50" y="77" text-anchor="middle" font-size="19" font-weight="600" fill="#fff">채널</text></svg>`; // LG채널은 TV 전용이라 스토어 아이콘이 없다
-const PLANS = [['기본', '음성 검색과 날씨, 일정 안내', 0], ['AI 플러스', '화면 속 장소와 물건을 묻고 바로 쇼핑하기', 5900], ['AI 패밀리', '가족 5명까지 얼굴과 지문 인식, 개인별 추천', 8900]];
+const PLANS = [ // 이름, 가격, 공통 기능, [항목, 내용]
+  {n: 'Free', p: '무료', d: 'AI검색, 추천, TV제어', l: [['AI 개인화', '이용정보 기반'], ['생성형 AI', '기본 기능 체험'], ['이용 계정 및 권한', '기본']]},
+  {n: 'AI Plus', p: '$4.99', d: 'AI검색, 추천, TV제어', l: [['AI 개인화', '선호 콘텐츠와 이용 맥락을 기억하는 심화 개인화'], ['생성형 AI', '이미지, 음악 및 복합형 콘텐츠 생성'], ['이용 계정 및 권한', '1개 계정 구독, 구독 계정에 권한 부여']]}];
 
 // 홈 카드: 게스트와 각자의 프로필이 다르다
 const GUEST = [['watch', '시청'], ['music', '음악'], ['family', '패밀리'], ['rec', '추천']];
 // 리모컨을 쥔 사람. 시연 메뉴의 ‘사람 변경’으로 바꾸고, 지문을 대면 이 사람으로 인증된다
 const WHO = [{n: '현우', f: 'hyunwoo', t: [['watch', '시청'], ['youtube', '유튜브', 1], ['netflix', '넷플릭스', 1], ['sports', '스포츠']]}, {n: '수인', f: 'suin', s: () => `좋아하는 ${part()} 음악을 모아 뒀어요.`, t: [['watch', '시청'], ['disney', '디즈니+', 1], ['music', '음악'], ['family', '패밀리']]}];
-let who = WHO[0];
+let who = WHO[0], crowd = 1, away = false, classic = false; // TV 앞 사람 수, 아무도 없어서 멈췄는지, 기존 리모컨(지문 센서 없음)인지
+const GROUP = {2: {s: '두 분이 함께 보기 좋은 콘텐츠를 모았어요.', t: [['watch', '시청'], ['netflix', '넷플릭스', 1], ['music', '음악'], ['rec', '추천']]}, 4: {s: '아이와 함께 보기 좋은 콘텐츠를 모았어요.', t: [['watch', '시청'], ['family', '패밀리'], ['disney', '디즈니+', 1], ['youtube', '유튜브', 1]]}};
+const known = () => user && crowd > 0; // TV 앞에 아무도 없으면 홈은 게스트로 돌아간다
+const mate = () => WHO[1 - WHO.indexOf(who)], tiles = () => GROUP[crowd] ? GROUP[crowd].t : known() ? who.t : GUEST;
+const names = () => crowd === 4 ? '가족 여러분' : crowd === 2 ? `${who.n}님, ${mate().n}님` : who.n + '님';
+const me = () => { const g = crowd === 4 ? [who.f, mate().f, 'son', 'kid'] : crowd === 2 ? [who.f, mate().f] : [who.f]; return g.map(f => `<i class="av">${face(f)}</i>`).join('') + `<b>${crowd === 4 ? '우리 가족' : crowd === 2 ? `${who.n} 외 1명` : who.n}</b>`; };
 const GAMES = [['농구', '인천 코멧 대 대전 파일럿', '오후 5:00'], ['배구', '수원 스파크 대 광주 메이플', '오후 7:00'], ['축구', '제주 마린 대 강릉 파인', '오후 7:30'], ['아이스하키', '춘천 글레이셔 대 안양 볼트', '오후 9:00']];
 
 const VIEW = {
-  app: () => { const i = (APPS.find(p => p[0] === app) || [])[1]; return `<section class="scr launch">${i ? `<img class="ico" src="icons/${i}.jpg" alt="">` : LGCH}<h1>${app}</h1><p>시연에서는 앱 실행 화면까지만 보여드려요</p>${btn('back', '돌아가기')}</section>`; },
+  app: () => { const i = (APPS.find(p => p[0] === app) || [])[1]; return `<section class="scr launch">${i ? `<img class="ico" src="icons/${i}.jpg" alt="">` : app === 'LG채널' ? LGCH : ''}<h1>${app}</h1><p>시연에서는 앱 실행 화면까지만 보여드려요</p>${btn('back', '돌아가기')}</section>`; },
   sports: () => `<section class="scr"><div class="top"><h1>스포츠</h1></div><div class="famg"><button class="f card" data-a="x:서울 노바 대 부산 스톰">${THUMB.court()}<span class="cap"><b>서울 노바 78 : 74 부산 스톰</b>농구, 4쿼터 3분 12초 남음</span></button>
     <div class="day games"><h2>오늘 경기</h2><ul>${GAMES.map(([k, t, h]) => `<li><div><b>${t}</b><span>${k}</span></div><b>${h}</b></li>`).join('')}</ul>${btn('alarm', '경기 시작 알림 받기', 'pri')}</div></div></section>`,
   off: () => `<section class="scr off"><div class="glare abs"></div><p>리모컨의 전원을 눌러 TV를 켜세요</p><div class="led abs"></div></section>`,
   boot: () => `<section class="scr boot"></section>`,
-  home: () => `<section class="scr home"><div class="top"><div class="when"><b data-t="clock">${clock()}</b><div><span data-t="today">${today()}</span><br><span data-t="wx">${wxLine()}</span></div></div><div class="row"><div class="me" role="status">${user ? `<i class="av">${face(who.f)}</i><b>${who.n}</b>` : `<i class="av">${print()}</i><b id="as">게스트</b>`}</div><button class="f btn sub" data-a="go:subs"><i class="orb"></i>AI 구독</button></div></div>
-    <div class="say"><h1>${user ? who.n + '님, ' : ''}${hail()}</h1><p>${user ? who.s ? who.s() : vpos ? '보던 ‘빛나라 은수’ 예고편을 이어서 볼 수 있어요.' : '‘빛나라 은수’ 예고편이 새로 올라왔어요.' : '오늘은 무엇을 함께 볼까요?'}</p></div>
-    <div class="tiles">${(user ? who.t : GUEST).map(([k, t, app]) => `<button class="f tile" data-a="${app ? 'app' : 'go'}:${app ? t : k}" data-n="${t}">${app ? `<img class="ico" src="icons/${k}.jpg" alt="">` : TILE[k]()}<b>${t}</b></button>`).join('')}</div></section>`,
+  home: () => `<section class="scr home"><div class="top"><div class="when"><b data-t="clock">${clock()}</b><div><span data-t="today">${today()}</span><br><span data-t="wx">${wxLine()}</span></div></div><div class="row"><div class="me" role="status">${known() ? me() : `<i class="av">${print()}</i><b id="as">게스트</b>`}</div><button class="f btn sub" data-a="go:subs"><i class="orb"></i>AI 구독</button></div></div>
+    <div class="say"><h1>${known() ? names() + ', ' : ''}${hail()}</h1><p>${GROUP[crowd] ? GROUP[crowd].s : known() ? who.s ? who.s() : vpos ? '보던 ‘빛나라 은수’ 예고편을 이어서 볼 수 있어요.' : '‘빛나라 은수’ 예고편이 새로 올라왔어요.' : '오늘은 무엇을 함께 볼까요?'}</p></div>
+    <div class="tiles">${tiles().map(([k, t, app]) => `<button class="f tile" data-a="${app ? 'app' : 'go'}:${app ? t : k}" data-n="${t}">${app ? `<img class="ico" src="icons/${k}.jpg" alt="">` : TILE[k]()}<b>${t}</b></button>`).join('')}</div></section>`,
   watch: () => `<section class="scr watch"><h2>${user ? '보던 콘텐츠' : '지금 인기 있는 콘텐츠'}</h2><div class="cont">
     ${[['play', '빛나라 은수', '예고편', POSTER, vpos / 52 * 100], ['x:심해의 이웃들', '심해의 이웃들', '다큐멘터리 2부', SEA, 34], ['x:오늘의 한 그릇', '오늘의 한 그릇', '떡볶이 편', COOK, 81]].map(([a, t, s, g, p], i) => `<button class="f card paused ${i ? '' : 'wide'}" data-a="${a}">${g}<span class="cap"><b>${t}</b>${s}${user && p ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}</span></button>`).join('')}</div>
     <h2>Apps</h2><div class="apps">${APPS.map(([n, i]) => `<button class="f app" data-a="app:${n}">${i ? `<img class="ico" src="icons/${i}.jpg" alt="">` : LGCH}${n}</button>`).join('')}</div></section>`,
@@ -73,23 +80,25 @@ const VIEW = {
   family: () => `<section class="scr fam"><div class="top"><h1>우리 가족</h1>${btn('photos', '내 사진으로 바꾸기', 'sub')}</div><div class="famg"><div class="phs">${pics().slice(0, 4).map((p, i) => `<button class="f ph" data-a="amb:${i}" aria-label="${esc(p.t)} 크게 보기">${p.h()}<span>${esc(p.t)}</span></button>`).join('')}</div>
     <div class="day"><h2>오늘 가족 일정</h2><ul>${[['wife', '지은', '치과 예약', '오후 2:00'], ['son', '도윤', '축구 교실', '오후 4:30'], ['kid', '하린', '피아노 학원', '오후 5:00'], ['gran', '할머니', '영상 통화', '오후 8:00']].map(([w, n, t, h]) => `<li>${face(w)}<div><b>${n}</b><span>${t}</span></div><b>${h}</b></li>`).join('')}</ul>${btn('x:영상 통화', '할머니께 영상 통화', 'pri')}</div></div></section>`,
   rec: () => `<section class="scr rec"><h1>${user ? who.n + '님을 위한 추천' : '오늘의 추천'}</h1><p class="lead">${user ? '최근 일주일 동안 본 콘텐츠를 바탕으로 골랐어요' : '많은 분들이 함께 보고 있는 콘텐츠예요'}</p><div class="recs">${[['play', '빛나라 은수', user ? '가족 드라마를 좋아하셔서' : '드라마', POSTER], ['x:화성에서 온 편지', '화성에서 온 편지', user ? '다큐멘터리를 끝까지 보셔서' : '다큐멘터리', pic('mars', 'webp')], ['x:비 오는 날의 우산', '비 오는 날의 우산', user ? '잔잔한 드라마를 좋아하셔서' : '드라마', pic('rain', 'webp')], ['x:심해의 이웃들', '심해의 이웃들', user ? '아이들과 함께 보기 좋아서' : '다큐멘터리', SEA]].map(([a, t, s, g]) => `<button class="f card paused" data-a="${a}">${g}<span class="cap"><b>${t}</b><p>${s}</p></span></button>`).join('')}</div></section>`,
-  subs: () => `<section class="scr subs"><h1>AI 구독</h1><p class="lead">요금제를 고르고 지문으로 바로 시작하세요. 금액은 시연용 예시입니다.</p><div class="plans">${PLANS.map((p, i) => `<button class="f plan" data-a="plan:${i}"><b>${p[0]}</b><span>${p[1]}</span><span class="price">${p[2] ? '월 ' + won(p[2]) : '무료'}</span><span>${i === plan ? '이용 중' : '선택하기'}</span></button>`).join('')}</div></section>`,
-  subpay: () => `<section class="scr auth"><h1 id="at">${PLANS[want][0]} 구독을 시작할까요?</h1>${print()}<p id="as">${PLANS[want][2] ? '월 ' + won(PLANS[want][2]) + '. ' : ''}지문 센서에 손가락을 올리면 구독이 시작됩니다</p></section>`,
+  subs: () => `<section class="scr subs"><h1>AI 구독</h1><p class="lead">요금제를 고르고 ${classic ? '확인 버튼으로' : '지문으로'} 바로 시작하세요.</p><div class="plans">${PLANS.map((p, i) => `<button class="f plan" data-a="plan:${i}"><span class="planh"><b>${p.n}</b><em>${i === plan ? '이용 중' : '선택하기'}</em></span><span class="price">${p.p}</span><span class="pd">${p.d}</span>${p.l.map(([k, v]) => `<span class="pl"><i>${k}</i><span>${v}</span></span>`).join('')}</button>`).join('')}</div></section>`,
+  subpay: () => `<section class="scr auth"><h1 id="at">${PLANS[want].n} 구독을 시작할까요?</h1>${classic ? '' : print()}<p id="as">${PLANS[want].p}. ${classic ? '리모컨의 확인 버튼을 누르면' : '지문 센서에 손가락을 올리면'} 구독이 시작됩니다</p>${classic ? btn('yes', '구독 시작하기', 'pri') : ''}</section>`,
   amb: () => `<section class="scr amb ${ambSet === PH ? '' : 'low'}">${ambSet.map((p, i) => `<div class="im ${i === slide ? 'on' : ''}">${p.h()}</div>`).join('')}<div class="leg"><b data-t="clock">${clock()}</b><span id="cap">${esc(ambSet[slide].t)}</span></div><div id="gr"></div></section>`
 };
 let want = 1, slide = 0, app = '', appFrom = 'home', wantFamily = false;
-const AMB = ['photos/family1.webp', 'photos/family2.png'].map(u => ({t: '12월 29일 화요일', h: () => `<img src="${u}" alt="가족 사진">`})); // TV를 끄면 나오는 사진
+const AMB = ['photos/family1.webp', 'photos/family2.webp'].map(u => ({t: '12월 29일 화요일', h: () => `<img src="${u}" alt="가족 사진">`})); // TV를 끄면 나오는 사진
 let ambSet = AMB;
 const PH = PHOTOS.map(p => ({t: p.t, h: p.s})); // 패밀리 화면의 그림
 const pics = () => photos || PH;
 
 let litT;
 function go(n) {
+  if (classic && !['off', 'boot', 'amb'].includes(n)) user = true; // 지문 센서가 없으면 고른 사용자로 바로 들어간다
+  away = false;
   if (n === 'family' && !user) { closeAsk(); wantFamily = true; return toast('지문 센서를 누르면 우리 가족 화면이 열려요'); }
   wantFamily = false;
   if ($('#v')) { vpos = $('#v').currentTime; $('#v').pause(); }
   clearT(); clearInterval(slideT); closeAsk(true); stopMic();
-  if (n === 'boot') { const r = $('#remote'); r.classList.add('lit'); clearTimeout(litT); litT = setTimeout(() => r.classList.remove('lit'), 2800); }
+  if (n === 'boot') { tv.getAnimations().forEach(x => { if (x.animationName === 'sky') x.currentTime = 0; }); const r = $('#remote'); r.classList.add('lit'); clearTimeout(litT); litT = setTimeout(() => r.classList.remove('lit'), 2800); }
   const was = st, old = n === 'home' && !['off', 'boot', 'amb', 'home'].includes(st) && scr.firstElementChild;
   st = n; sheet = null; tv.classList.remove('asking');
   tv.querySelectorAll('.under,.over,.skin').forEach(x => x.remove()); old && old.remove(); scr.innerHTML = VIEW[n]();
@@ -115,7 +124,7 @@ function run() { const v = $('#v'); if (!v) return; if (!playing) return v.pause
 function sound() { const v = $('#v'); if (v) v.volume = vol / 50 * (rec ? .2 : 1); } // 음성을 듣는 동안은 작게
 function showCtrl() { const c = $('.ctrl'); if (!c) return; c.classList.remove('gone'); clearTimeout(ctrlT); ctrlT = setTimeout(() => playing && st === 'play' && c.classList.add('gone'), 3000); }
 const hideCtrl = () => { clearTimeout(ctrlT); $('.ctrl')?.classList.add('gone'); };
-const toggle = () => { playing = !playing; $('#v').muted = false; run(); paint(); showCtrl(); }, seek = d => { const v = $('#v'); v.currentTime = Math.max(0, Math.min((v.duration || 0) - .1, v.currentTime + d)); paint(); showCtrl(); };
+const toggle = () => { away = false; playing = !playing; $('#v').muted = false; run(); paint(); showCtrl(); }, seek = d => { const v = $('#v'); v.currentTime = Math.max(0, Math.min((v.duration || 0) - .1, v.currentTime + d)); paint(); showCtrl(); };
 const q = t => `<div class="q"><i class="orb"></i>${t}</div>`;
 // 영상에서 눈으로 확인한 장면들: [끝나는 초, 장소, 설명, 단서]
 const SCENES = [
@@ -139,8 +148,8 @@ const SHEET = {
     <dl><div><dt>물어본 장면</dt><dd>예고편 ${mm(Math.floor(askAt))}</dd></div><div><dt>알아본 단서</dt><dd>${clue}</dd></div><div><dt>실제 촬영지</dt><dd>확인된 정보가 없어요</dd></div></dl>`; },
   bag: () => { const c = COLORS[color]; return `<div class="pic">${S('-190 -140 380 280', `<rect x="-190" y="-140" width="380" height="280" fill="#f4dccb"/><ellipse cy="104" rx="130" ry="14" fill="#17202e" opacity=".16"/><g transform="translate(0 20) scale(1.12)">${bag(c[1], c[2])}</g>`)}</div><div class="txt">${q('저 가방 뭐야?')}<div class="ttl"><h1>모노아 플랩 숄더백</h1><span class="price">${won(248000)}</span></div><p>드라마 속 빨간 가방과 닮은 상품이에요. 각진 덮개에 금색 잠금 장식이 달린 소가죽 가방으로, 어깨에 메거나 크로스로 멜 수 있어요.</p><div class="row">${btn('buy', '구매하기', 'pri')}${btn('wish', '찜하기')}${btn('close', '닫기')}</div></div>
     <dl><div><dt>색상, ${c[0]}</dt><dd class="row" style="margin-top:.5rem">${COLORS.map((k, i) => `<button class="f sw" data-a="col:${i}" aria-label="${k[0]}" aria-pressed="${i === color}" style="background:${k[1]}"></button>`).join('')}</dd></div><div><dt>크기</dt><dd>가로 26cm, 세로 17cm</dd></div><div><dt>배송</dt><dd>12월 31일 목요일 도착, 무료</dd></div></dl>`; },
-  pay: () => `<dl style="width:23rem;padding-left:1.6rem"><div><dt>상품</dt><dd>플랩 숄더백, ${COLORS[color][0]} 1개</dd></div><div><dt>받는 곳</dt><dd>${who.n}님 집</dd></div><div><dt>결제 수단</dt><dd>등록된 카드</dd></div><div><dt>도착</dt><dd>12월 31일 목요일</dd></div></dl><div class="txt"><h1>${won(248000)}을 결제할까요?</h1><p id="as">리모컨의 지문 센서에 손가락을 올리면 바로 결제됩니다.</p><div class="row">${btn('bag', '돌아가기')}</div><p class="note">시연용 예시 상품이며 실제로 결제되지 않습니다.</p></div><div class="touch" style="width:21rem">${print()}</div>`,
-  done: () => `<div class="pic">${S('-190 -140 380 280', `<rect x="-190" y="-140" width="380" height="280" fill="#a9b4dc"/><path d="M-110-10H110V110H-110Z" fill="#c98a4b"/><path d="M40-10H110V110H40Z" fill="#a86f35"/><path d="M-110-10L-150-50H-30L0-10ZM110-10L150-50H30L0-10Z" fill="#e0a868"/><g transform="translate(0 -40) scale(.72)">${bag(COLORS[color][1], COLORS[color][2])}</g><path d="M-110 8H110V110H-110Z" fill="#c98a4b"/><path d="M40 8H110V110H40Z" fill="#a86f35"/><rect x="-22" y="8" width="44" height="34" fill="#fff1da"/>`)}</div><div class="txt"><h1>구매를 마쳤어요</h1><p>플랩 숄더백 ${COLORS[color][0]} 1개를 주문했어요. 12월 31일 목요일에 도착하고, 배송이 시작되면 TV와 휴대폰으로 알려드릴게요.</p><div class="row">${btn('close', '드라마 계속 보기', 'pri')}</div></div><dl><div><dt>결제 금액</dt><dd>${won(248000)}</dd></div><div><dt>인증</dt><dd>현우님 지문</dd></div></dl>`
+  pay: () => `<dl style="width:23rem;padding-left:1.6rem"><div><dt>상품</dt><dd>플랩 숄더백, ${COLORS[color][0]} 1개</dd></div><div><dt>받는 곳</dt><dd>${who.n}님 집</dd></div><div><dt>결제 수단</dt><dd>등록된 카드</dd></div><div><dt>도착</dt><dd>12월 31일 목요일</dd></div></dl><div class="txt"><h1>${won(248000)}을 결제할까요?</h1><p id="as">${classic ? '리모컨의 확인 버튼을 누르면' : '리모컨의 지문 센서에 손가락을 올리면'} 바로 결제됩니다.</p><div class="row">${classic ? btn('yes', '결제하기', 'pri') : ''}${btn('bag', '돌아가기')}</div><p class="note">시연용 예시 상품이며 실제로 결제되지 않습니다.</p></div>${classic ? '' : `<div class="touch" style="width:21rem">${print()}</div>`}`,
+  done: () => `<div class="pic">${S('-190 -140 380 280', `<rect x="-190" y="-140" width="380" height="280" fill="#a9b4dc"/><path d="M-110-10H110V110H-110Z" fill="#c98a4b"/><path d="M40-10H110V110H40Z" fill="#a86f35"/><path d="M-110-10L-150-50H-30L0-10ZM110-10L150-50H30L0-10Z" fill="#e0a868"/><g transform="translate(0 -40) scale(.72)">${bag(COLORS[color][1], COLORS[color][2])}</g><path d="M-110 8H110V110H-110Z" fill="#c98a4b"/><path d="M40 8H110V110H40Z" fill="#a86f35"/><rect x="-22" y="8" width="44" height="34" fill="#fff1da"/>`)}</div><div class="txt"><h1>구매를 마쳤어요</h1><p>플랩 숄더백 ${COLORS[color][0]} 1개를 주문했어요. 12월 31일 목요일에 도착하고, 배송이 시작되면 TV와 휴대폰으로 알려드릴게요.</p><div class="row">${btn('close', '드라마 계속 보기', 'pri')}</div></div><dl><div><dt>결제 금액</dt><dd>${won(248000)}</dd></div><div><dt>인증</dt><dd>${who.n}님 ${classic ? '리모컨 확인' : '지문'}</dd></div></dl>`
 };
 function openSheet(n, sel) {
   clearT(); closeAsk(true); sheet = n; const p = $('.play'); p.classList.add('half'); p.classList.toggle('zoom', n === 'bag');
@@ -156,7 +165,7 @@ const form = ph => `<form class="askbox" autocomplete="off"><i class="orb"></i>$
 const chips = a => `<div class="chips">${a.map(t => btn('say:' + t, t)).join('')}</div>`;
 let from = null; // AI를 열기 전에 고르던 항목
 function openAsk() {
-  if (['off', 'boot', 'subpay'].includes(st)) return st === 'boot' ? undefined : toast(st === 'off' ? '먼저 전원을 켜 주세요' : '지문으로 구독을 먼저 마쳐 주세요');
+  if (['off', 'boot', 'subpay'].includes(st)) return st === 'boot' ? undefined : toast(st === 'off' ? '먼저 전원을 켜 주세요' : '구독을 먼저 마쳐 주세요');
   if (st === 'amb') return near() ? mic() : approach();
   if (!askEl.hidden) return mic();
   if (sheet) { sheet = null; $('.play').classList.remove('half', 'zoom'); }
@@ -244,29 +253,33 @@ function flip(old) {
   });
 }
 function swap() { // 지금 화면을 이 사람의 것으로 바꾼다
-  if (st !== 'home') { if (st !== 'play') re('.f'); return toast(who.n + '님 프로필로 바꿨어요'); }
+  if (st !== 'home') { st === 'play' ? hint() : re('.f'); return toast(who.n + '님 프로필로 바꿨어요'); }
+  turn();
+}
+function turn() {
   const t = [...scr.querySelectorAll('.tile')], n = Math.max(0, t.indexOf(document.activeElement)), old = t.map(x => x.innerHTML);
-  last = who.t[n][1]; re(`[data-n="${last}"]`); scr.firstElementChild.classList.add('hello'); flip(old);
+  last = tiles()[n][1]; re(`[data-n="${last}"]`); scr.firstElementChild.classList.add('hello'); flip(old);
 }
 function change() {
   if (busy || st === 'boot') return;
-  who = WHO[1 - WHO.indexOf(who)]; hint();
+  const guest = !known() && !asleep(); if (!guest) who = mate(); hint(); // 켜진 채 게스트라면 먼저 원래 사용자로 들어간다
   if (near()) { $('#gr').innerHTML = ''; user = false; return approach(); }
-  if (['off', 'amb', 'subpay'].includes(st) || st === 'play' && sheet) return;
-  closeAsk(true); user ? swap() : finger();
+  if (asleep()) return toast(`TV를 켜면 ${who.n}님으로 시작해요`);
+  if (st === 'subpay' || st === 'play' && sheet) return;
+  closeAsk(true); if (classic) crowd ||= 1; user && crowd ? swap() : finger();
 }
 function finger() {
   if (busy || st === 'boot') return;
   if (st === 'off') return toast('먼저 전원을 켜 주세요');
   if (st === 'amb') { user = true; return go('home'); }
   const pay = st === 'play' && sheet === 'pay', sub = st === 'subpay', login = !pay && !sub, as = t => { const e = $('#as'); e ? e.textContent = t : toast(t); };
-  if (login && user) return toast(who.n + '님으로 이미 인증했어요');
+  if (login && known()) return toast(who.n + '님으로 이미 인증했어요');
   busy = true; tv.classList.add('scan'); as(login && st === 'home' ? '확인 중' : '확인하고 있어요');
   later(() => { tv.classList.add('okay'); if (!login) as(pay ? '결제가 승인됐어요' : who.n + '님, 확인됐어요');
     later(() => {
-      user = true;
+      user = true; crowd ||= 1; // 지문을 댔다면 앞에 사람이 있다
       if (pay) return openSheet('done');
-      if (sub) { plan = want; go('subs'); return toast(`${PLANS[plan][0]} 구독을 시작했어요`); }
+      if (sub) { plan = want; go('subs'); return toast(`${PLANS[plan].n} 구독을 시작했어요`); }
       clearT(); if (wantFamily) return go('family'); swap();
     }, login ? 350 : 800); }, 1200);
 }
@@ -274,7 +287,7 @@ function power() {
   if (st === 'boot') return;
   user = false;
   if (st === 'amb') return go('off'); // 켜짐 → 가족 사진 → 완전히 꺼짐
-  if (st === 'off') { last = '시청'; go('boot'); return later(() => { go('home'); later(finger, 450); }, 1000); } // 누른 손가락의 지문을 켜지면서 함께 읽는다
+  if (st === 'off') { last = '시청'; go('boot'); return later(() => { go('home'); if (!classic) later(finger, 450); }, 1000); } // 누른 손가락의 지문을 켜지면서 함께 읽는다
   slide = 0; ambSet = photos || AMB; go('amb');
 }
 const near = () => st === 'amb' && !!$('.greet:not(.bye)'); // 지금 TV 앞에 사람이 있는지
@@ -283,15 +296,56 @@ function leave() {
   setTimeout(() => g.remove(), 600); hint();
 }
 function approach() {
-  if (st !== 'amb') return toast(st === 'off' ? '먼저 전원을 켜 주세요' : 'TV를 끄고 가족 사진이 나올 때 써 보세요');
-  if (near()) return; user = true;
-  $('#gr').innerHTML = `<div class="greet"><h1>${who.n}님, 무엇을 도와드릴까요?</h1><div class="ans" id="ans" hidden></div>${form('말하거나 입력하세요')}${chips(['보던 드라마 이어서 보여줘', '잔잔한 음악 틀어줘', '오늘 가족 일정 알려줘'])}</div>`;
+  if (st === 'off') { slide = 0; ambSet = photos || AMB; go('amb'); } // 완전히 꺼져 있어도 사람을 알아보고 맞이한다
+  if (st !== 'amb' || near()) return; user = true; crowd ||= 1;
+  $('#gr').innerHTML = `<div class="greet"><h1>${names()}, 무엇을 도와드릴까요?</h1><div class="ans" id="ans" hidden></div>${form('말하거나 입력하세요')}${chips(crowd === 4 ? ['아이와 볼만한 영화 추천해줘', '신나는 음악 틀어줘', '오늘 가족 일정 알려줘'] : ['보던 드라마 이어서 보여줘', '잔잔한 음악 틀어줘', '오늘 가족 일정 알려줘'])}</div>`;
   new MutationObserver(() => $('#ans') && ($('#ans').hidden = false)).observe($('#ans'), {childList: true}); $('#askin').focus(); hint();
 }
+/* 시연 메뉴: TV 앞 사람 수, 리모컨 종류 */
+const asleep = () => st === 'off' || st === 'amb', pops = {person: $('#crowd'), range: $('#far')};
+let range = 2; // TV 시청 거리(m). 지금은 고르기만 한다. 거리에 따라 달라질 화면은 distance()에 넣으면 된다
+function distance(n) { picker(); range = n; document.body.dataset.range = n; hint(); }
+let tier = 'Mid'; // 제품군(Low, Mid, End). 지금은 고르기만 한다. 제품군에 따라 달라질 화면은 grade()에 넣으면 된다
+function grade(t) { tier = t; document.body.dataset.tier = t; hint(); }
+function join(n) { // 시연용으로 결제 없이 바로 바꾼다. AI 구독 화면의 '이용 중'도 함께 바뀐다
+  if (n === plan) return; plan = n;
+  if (st === 'subpay') go('subs'); else if (st === 'subs') re(`[data-a="plan:${n}"]`); else hint();
+  if (!asleep() && st !== 'boot') toast(`${PLANS[n].n} 요금제로 바꿨어요`);
+}
+function picker(k) { // 하나만 열고 나머지는 닫는다
+  for (const [key, el] of Object.entries(pops)) {
+    const b = $(`#menu [data-k=${key}]`), on = key === k && el.hidden; el.hidden = !on; b.setAttribute('aria-expanded', on); if (!on) continue;
+    const m = $('#menu').getBoundingClientRect(); el.classList.toggle('under', m.top < el.offsetHeight + 12);
+    el.style.left = Math.max(8 - m.left, Math.min(b.getBoundingClientRect().left - m.left, innerWidth - 8 - m.left - el.offsetWidth)) + 'px';
+  }
+}
+function gather(n) {
+  picker(); if (n === crowd || busy || st === 'boot') return;
+  const old = tiles(), lead = crowd; crowd = n; hint();
+  if (st === 'play') { // 아무도 없으면 멈추고, 돌아오면 이어서 재생한다
+    if (!n && playing) { away = true; playing = false; run(); paint(); showCtrl(); return toast('TV 앞에 사람이 없어 잠시 멈췄어요'); }
+    if (n && away) { away = false; playing = true; run(); paint(); showCtrl(); return toast('다시 이어서 재생할게요'); }
+  }
+  if (st === 'home' && (old !== tiles() || GROUP[lead])) { closeAsk(true); turn(); }
+  toast(n ? `TV 앞에 ${n}명이 있어요` : 'TV 앞에 사람이 없어요');
+}
+for (const [k, f] of [['person', gather], ['range', distance]]) pops[k].addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(+b.dataset.n); });
+addEventListener('pointerdown', e => { if (!e.target.closest('#menu')) picker(); }, true);
+$('#menu').addEventListener('click', e => { const b = e.target.closest('button[data-plan],button[data-tier]'); if (!b) return; picker(); b.dataset.tier ? grade(b.dataset.tier) : join(+b.dataset.plan); });
+function remote() {
+  if (busy || st === 'boot') return;
+  classic = !classic; const r = $('#remote'); r.classList.toggle('old', classic); settle();
+  if (!still()) r.animate([{opacity: 0, scale: .96}, {opacity: 1, scale: 1}], {duration: 320, easing: 'ease-out'});
+  if (sheet === 'pay') openSheet('pay'); else if (st === 'subpay' || st === 'subs') re('.f');
+  else if (classic && !user && !asleep()) { user = true; if (st === 'home') { closeAsk(true); turn(); } else if (st !== 'play') re('.f'); }
+  hint();
+}
+const awake = f => () => st === 'off' ? toast('먼저 전원을 켜 주세요') : st !== 'boot' && f(), idle = n => awake(() => toast(`${n} 이 시연에서 쓰지 않아요`));
+
 // 전원과 지문은 버튼 하나다. 결제나 로그인처럼 지문이 필요하면 인증, 아니면 전원
 function press() {
   if (tv.classList.contains('scan')) return;
-  const need = st === 'play' && sheet === 'pay' || st === 'subpay' || !user && !['off', 'boot', 'amb'].includes(st);
+  const need = !classic && (st === 'play' && sheet === 'pay' || st === 'subpay' || !known() && !['off', 'boot', 'amb'].includes(st));
   need ? finger() : power();
 }
 function back() {
@@ -309,11 +363,15 @@ let voT; function volume(d) { if (['off', 'amb', 'boot'].includes(st)) return; v
 /* 리모컨 안내 */
 function hint() {
   wake();
-  let k = {off: 'power', home: user ? 'ok' : 'power', watch: 'ok', play: 'ai', subpay: 'power', amb: 'person'}[st] || '';
-  if (sheet) k = {place: 'ok', bag: 'ok', pay: 'power', done: 'power'}[sheet];
+  let k = {off: 'power', home: known() || classic ? 'ok' : 'power', watch: 'ok', play: 'ai', subpay: classic ? 'ok' : 'power', amb: 'person'}[st] || '';
+  if (sheet) k = {place: 'ok', bag: 'ok', pay: classic ? 'ok' : 'power', done: 'power'}[sheet];
   if (!askEl.hidden || near()) k = '';
-  $('#menu [data-k=person]').textContent = near() ? '사람 멀어지기' : '사람 다가오기';
-  $('#menu [data-k=change] span').textContent = ': ' + who.n;
+  if (asleep()) { pops.person.hidden = true; $('#menu [data-k=person]').setAttribute('aria-expanded', false); }
+  $('#menu [data-k=person]').textContent = near() ? '사람 멀어지기' : asleep() ? '사람 다가오기' : `TV 앞에 사람 (${crowd ? crowd + '명' : '없음'})`;
+  $('#menu [data-k=change]').textContent = `사용자 변경 (${known() ? who.n : '게스트'})`; $('#menu [data-k=remote]').textContent = `리모컨 변경 (${classic ? '기존' : '신형'})`;
+  $('#menu [data-k=range]').textContent = `TV 시청 거리 (${range}m)`;
+  document.querySelectorAll('#menu [data-plan]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.plan === plan)); document.querySelectorAll('#menu [data-tier]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tier === tier));
+  for (const [k, v] of [['person', crowd], ['range', range]]) pops[k].querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === v));
   document.querySelectorAll('[data-k]').forEach(b => { b.classList.toggle('tip', b.dataset.k === k && !!b.closest('#remote')); b.classList.toggle('tipb', b.dataset.k === k); });
 }
 
@@ -338,17 +396,18 @@ function ok() {
   if (e?.matches('.f')) e.click(); else move('down');
 }
 const openApp = v => { app = v; appFrom = st === 'watch' ? 'watch' : 'home'; if (st === 'home') last = v; go('app'); };
-const KEY = {power: press, ai: aiKey, ok, back, person: () => near() ? leave() : approach(), change, up: () => move('up'), down: () => move('down'), left: () => move('left'), right: () => move('right'), vup: () => volume(1), vdown: () => volume(-1),
+const KEY = {power: press, ai: aiKey, ok, back, person: () => near() ? leave() : asleep() ? approach() : st !== 'boot' && picker('person'), range: () => picker('range'), change, remote,
+  help: idle('도움말은'), hub: idle('홈 허브는'), cfg: idle('설정은'), chup: idle('채널 버튼은'), chdn: idle('채널 버튼은'), alexa: idle('알렉사는'), movies: awake(() => go('rec')), ...Object.fromEntries([['netflix', '넷플릭스'], ['prime', '프라임 비디오'], ['disney', '디즈니+'], ['lgch', 'LG채널']].map(([k, n]) => [k, awake(() => openApp(n))])), up: () => move('up'), down: () => move('down'), left: () => move('left'), right: () => move('right'), vup: () => volume(1), vdown: () => volume(-1),
   home: () => st === 'off' ? toast('먼저 전원을 켜 주세요') : st !== 'boot' && go('home'),
   guide: () => st === 'off' ? toast('먼저 전원을 켜 주세요') : st !== 'boot' && go('watch'), num: () => toast(st === 'off' ? '먼저 전원을 켜 주세요' : '숫자 키는 이 시연에서 쓰지 않아요'),
-  reset: () => { vpos = 0; if ($('#v')) $('#v').currentTime = 0; color = 0; plan = 0; last = '시청'; user = false; go('off'); }, hide: () => { document.body.classList.toggle('norm'); dodge(); }};
+  reset: () => { vpos = 0; if ($('#v')) $('#v').currentTime = 0; color = 0; plan = 0; last = '시청'; user = false; crowd = 1; go('off'); }, hide: () => { document.body.classList.toggle('norm'); dodge(); }};
 const ACT = {
   go: v => { last = {watch: '시청', music: '음악', family: '패밀리', rec: '추천', sports: '스포츠'}[v] || last; go(v); }, play: () => go('play'), say, mic,
   app: v => openApp(v), back: () => back(), alarm: () => toast('경기가 시작되면 TV로 알려드릴게요 (시연)'),
   x: v => toast(`‘${v}’은(는) 이 프로토타입에서 열리지 않아요`),
-  close: closeSheet, bag: () => openSheet('bag'), buy: () => openSheet('pay'), col: v => { color = +v; openSheet('bag', `[data-a="col:${v}"]`); }, wish: () => toast('찜한 상품에 담았어요'), sent: () => toast('휴대폰으로 길찾기를 보냈어요 (시연)'),
+  yes: finger, close: closeSheet, bag: () => openSheet('bag'), buy: () => openSheet('pay'), col: v => { color = +v; openSheet('bag', `[data-a="col:${v}"]`); }, wish: () => toast('찜한 상품에 담았어요'), sent: () => toast('휴대폰으로 길찾기를 보냈어요 (시연)'),
   mt: () => { musicOn = !musicOn; re('[data-a=mt]'); }, mn: () => { track = (track + 1) % 5; musicOn = true; re('[data-a=mn]'); }, tr: v => { track = +v; musicOn = true; re(`[data-a="tr:${v}"]`); },
-  photos: () => $('#photos').click(), amb: v => { slide = +v; ambSet = pics(); go('amb'); }, plan: v => { if (+v === plan) return toast('지금 이용 중인 요금제예요'); want = +v; if (!PLANS[want][2]) { plan = 0; re('[data-a="plan:0"]'); return toast('기본 요금제로 바꿨어요'); } go('subpay'); }
+  photos: () => $('#photos').click(), amb: v => { slide = +v; ambSet = pics(); go('amb'); }, plan: v => { if (+v === plan) return toast('지금 이용 중인 요금제예요'); want = +v; if (!want) { plan = 0; re('[data-a="plan:0"]'); return toast('Free 요금제로 바꿨어요'); } go('subpay'); }
 };
 tv.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const [a, ...v] = b.dataset.a.split(':'), run = () => ACT[a](v.join(':')); return st === 'home' && b.closest('.home') ? bloom(b, run) : run(); } });
 /* 홈에서 고른 버튼이 그 자리에서 화면만큼 커지고, 그 안에 내용이 차례로 채워진다 */
@@ -389,29 +448,37 @@ tv.addEventListener('submit', e => { e.preventDefault(); ask($('#askin').value);
 document.querySelectorAll('[data-k]').forEach(b => { b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => KEY[b.dataset.k]()); });
 
 /* 떠 있는 패널: 어디를 잡아도 끌 수 있고, 조금만 움직이면 클릭으로 본다 */
-const panels = [...document.querySelectorAll('.float')];
+const panels = [...document.querySelectorAll('.float:not(#menu)')]; // 시연 메뉴는 화면 아래에 고정이라 끌지 않는다
+$('#menu').addEventListener('mousedown', e => { e.preventDefault(); window.focus(); });
 const tall = matchMedia('(max-aspect-ratio:1/1)'); // 세로 창에서는 자리가 정해져 있어 끌지 않는다
 const place = (p, x, y) => { const w = innerWidth - p.offsetWidth, h = innerHeight - p.offsetHeight; p.style.cssText = `left:${Math.max(0, Math.min(w, x))}px;top:${Math.max(0, Math.min(h, y))}px;right:auto;bottom:auto;transform:none`; };
-const restore = p => { if (tall.matches) return p.style.cssText = ''; try { const v = JSON.parse(localStorage['tv3-' + p.id]); place(p, v[0] * innerWidth - p.offsetWidth / 2, v[1] * innerHeight - p.offsetHeight / 2); } catch { p.style.cssText = ''; } };
+const spot = p => 'tv3-' + p.id + (p.classList.contains('old') ? '-old' : ''); // 기존 리모컨은 크기가 달라 자리를 따로 기억한다
+const restore = p => { if (tall.matches) return p.style.cssText = ''; try { const v = JSON.parse(localStorage[spot(p)]); place(p, v[0] * innerWidth - p.offsetWidth / 2, v[1] * innerHeight - p.offsetHeight / 2); } catch { p.style.cssText = ''; } };
 function dodge() { // 리모컨을 끌어서 TV 아래쪽 가장자리에 겹치면 하프 뷰와 입력창이 비켜난다
   const r = $('#remote').getBoundingClientRect(), t = tv.getBoundingClientRect(), W = t.width, on = !tall.matches && !document.body.classList.contains('norm') && r.bottom > t.top + t.height * .5 && r.top < t.bottom && r.right > t.left && r.left < t.right;
   tv.style.setProperty('--dr', on && r.left > t.left + W * .7 ? t.right - r.left + 'px' : '0px'); tv.style.setProperty('--dl', on && r.right < t.left + W * .3 ? r.right - t.left + 'px' : '0px');
 }
-const settle = () => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); document.body.style.setProperty('--z', Math.max(1, Math.min(3.6, (innerHeight - tv.getBoundingClientRect().bottom - 9 * rem - 48) / (49 * rem)))); panels.forEach(restore); dodge(); };
+const settle = () => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); const mh = $('#menu').offsetHeight; document.body.style.setProperty('--mh', mh + 'px'); document.body.style.setProperty('--z', Math.max(1, Math.min(3.6, (innerHeight - tv.getBoundingClientRect().bottom - 9 * rem - 52 - mh) / ((classic ? 66 : 49) * rem)))); panels.forEach(restore); dodge(); };
 for (const p of panels) {
   let d = null, moved = false;
   p.addEventListener('pointerdown', e => { if (e.button || tall.matches) return; const r = p.getBoundingClientRect(); d = {x: e.clientX, y: e.clientY, dx: e.clientX - r.x, dy: e.clientY - r.y}; moved = false; });
   p.addEventListener('mousedown', e => { e.preventDefault(); window.focus(); }); // 리모컨만 클릭해도 화면의 선택 표시가 보이게
   addEventListener('pointermove', e => { if (!d) return; if (!moved) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; moved = true; p.setPointerCapture(e.pointerId); p.classList.add('drag'); } place(p, e.clientX - d.dx, e.clientY - d.dy); });
-  const end = () => { if (d && moved) { p.classList.remove('drag'); const r = p.getBoundingClientRect(); try { localStorage['tv3-' + p.id] = JSON.stringify([(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight]); } catch {} dodge(); } d = null; };
+  const end = () => { if (d && moved) { p.classList.remove('drag'); const r = p.getBoundingClientRect(); try { localStorage[spot(p)] = JSON.stringify([(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight]); } catch {} dodge(); } d = null; };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
   p.addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
-  p.addEventListener('dblclick', e => { if (e.target.closest('button')) return; try { delete localStorage['tv3-' + p.id]; } catch {} p.style.cssText = ''; dodge(); });
+  p.addEventListener('dblclick', e => { if (e.target.closest('button')) return; try { delete localStorage[spot(p)]; } catch {} p.style.cssText = ''; dodge(); });
 }
-addEventListener('resize', settle);
+addEventListener('resize', settle); new ResizeObserver(() => tall.matches && settle()).observe($('#menu')); // 휴대폰에서는 메뉴 줄 수에 맞춰 리모컨 크기를 정한다
+{ // PRD 리스트: 바깥을 누르거나 Esc로 닫힌다. TV에서 고르던 자리는 그대로 둔다
+  const box = $('#prd'), b = box.querySelector('button'), l = $('#prdlist'), show = on => { l.hidden = !on; b.setAttribute('aria-expanded', on); };
+  b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => show(l.hidden));
+  addEventListener('pointerdown', e => { if (!l.hidden && !box.contains(e.target)) show(false); }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !l.hidden) { show(false); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
 addEventListener('keydown', e => {
   if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
-  const inp = e.target.id === 'askin', side = e.target.closest?.('.float');
+  const inp = e.target.id === 'askin', side = e.target.closest?.('.float,#prd');
   const m = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'back', Enter: 'ok'}[e.key];
   if (m === 'ok' && side) return;
   if (inp && ((m === 'left' || m === 'right') && e.target.value || !m)) return;

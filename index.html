@@ -21,6 +21,19 @@
 <linearGradient id="gSpace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#255468"/></linearGradient>
 </defs></svg>
 <div id="set" aria-hidden="true"><i></i><b></b></div>
+<header id="prd">
+  <h1>webOS28 요구사항 유저시나리오</h1>
+  <button type="button" aria-expanded="false" aria-controls="prdlist">PRD 리스트<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <ul id="prdlist" hidden>
+    <li><b>AI</b><ul><li>AI First Home 기반 서비스 이용 경험 확대</li><li>AI 구독 모델 및 티어별 제공 범위 검토</li></ul></li>
+    <li><b>생성형 AI 경험 고도화</b><ul><li>개인화 광고 경험 강화</li><li>커머스 연계 경험 확대</li></ul></li>
+    <li><b>Input</b><ul><li>매직 리모컨 지문 인식 기반 개인화</li><li>지문 인증 기반 webOS Pay</li></ul></li>
+    <li><b>제품군별 AI 적용 최적화</b><ul><li>Mid</li><li>Low</li><li>End</li></ul></li>
+    <li><b>보안 및 OS 성능</b><ul><li>보안 기능 및 개인정보 설정 강화</li><li>OS 반응성 및 성능개선</li></ul></li>
+    <li><b>사용 편의성</b><ul><li>Agent 기반 TV 문제해결 경험 검토</li><li>가이드 기능 통합</li></ul></li>
+    <li><b>스크린 경험 확장</b><ul><li>라이프스타일 UX 리뉴얼</li><li>모니터 (사용 환경에 맞는 환경설정 및 자가 진단)</li></ul></li>
+  </ul>
+</header>
 <main id="tv" aria-label="TV 화면">
   <div id="screen"></div>
   <div id="ask" hidden></div>
@@ -47,11 +60,41 @@
   <button data-k="home" class="k" style="left:1.35rem;top:20.9rem" aria-label="홈"><svg viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.500 7.500M6 9.500V20h4v-5h4v5h4V9.500"/></svg></button>
   <button data-k="num" class="k" style="right:1.35rem;top:20.9rem" aria-label="숫자 키"><svg viewBox="0 0 24 24"><text class="n" x="12" y="12" text-anchor="middle">123</text><path d="M6 17h.01M12 17h.01M18 17h.01" stroke-width="3"/></svg></button>
   <em style="left:12.6rem;top:19.65rem">LIST</em><em style="left:8rem;top:22.7rem" class="b">AI</em><em style="left:12.6rem;top:24.9rem">AD/SAP</em>
+  <div class="oldrc">
+    <button data-k="power" style="left:9.86%;top:2.61%;width:21.60%;height:5.01%" aria-label="전원"></button>
+    <button data-k="help" style="left:66.20%;top:2.61%;width:21.60%;height:5.01%" aria-label="도움말"></button>
+    <button data-k="hub" style="left:9.86%;top:11.44%;width:21.60%;height:5.01%" aria-label="홈 허브"></button>
+    <button data-k="guide" style="left:66.20%;top:11.44%;width:21.60%;height:5.01%" aria-label="가이드"></button>
+    <button data-k="ai" style="left:37.56%;top:14.81%;width:22.54%;height:5.23%" aria-label="AI"></button>
+    <button data-k="home" style="left:9.86%;top:18.19%;width:21.60%;height:5.01%" aria-label="홈"></button>
+    <button data-k="num" style="left:66.20%;top:18.19%;width:21.60%;height:5.01%" aria-label="숫자 키"></button>
+    <button data-k="up" class="w u" style="left:9.86%;top:22.66%;width:77.93%;height:18.08%" aria-label="위"></button>
+    <button data-k="left" class="w l" style="left:9.86%;top:22.66%;width:77.93%;height:18.08%" aria-label="왼쪽"></button>
+    <button data-k="right" class="w r" style="left:9.86%;top:22.66%;width:77.93%;height:18.08%" aria-label="오른쪽"></button>
+    <button data-k="down" class="w d" style="left:9.86%;top:22.66%;width:77.93%;height:18.08%" aria-label="아래"></button>
+    <button data-k="ok" style="left:31.92%;top:27.78%;width:33.80%;height:7.84%" aria-label="확인"></button>
+    <button data-k="back" style="left:9.86%;top:40.20%;width:21.60%;height:5.01%" aria-label="뒤로"></button>
+    <button data-k="cfg" style="left:66.20%;top:40.20%;width:21.60%;height:5.01%" aria-label="설정"></button>
+    <button data-k="vup" class="s" style="left:11.27%;top:45.10%;width:37.56%;height:3.70%" aria-label="음량 높이기"></button>
+    <button data-k="vdown" class="s" style="left:11.27%;top:48.80%;width:37.56%;height:3.70%" aria-label="음량 낮추기"></button>
+    <button data-k="chup" class="s" style="left:49.30%;top:45.10%;width:37.56%;height:3.70%" aria-label="채널 올리기"></button>
+    <button data-k="chdn" class="s" style="left:49.30%;top:48.80%;width:37.56%;height:3.70%" aria-label="채널 내리기"></button>
+    <button data-k="netflix" style="left:10.80%;top:52.83%;width:38.50%;height:3.49%" aria-label="넷플릭스"></button>
+    <button data-k="prime" style="left:49.30%;top:52.83%;width:38.50%;height:3.49%" aria-label="프라임 비디오"></button>
+    <button data-k="disney" style="left:10.80%;top:57.90%;width:38.50%;height:3.49%" aria-label="디즈니+"></button>
+    <button data-k="lgch" style="left:49.30%;top:57.90%;width:38.50%;height:3.49%" aria-label="LG채널"></button>
+    <button data-k="movies" style="left:10.80%;top:62.96%;width:38.50%;height:3.49%" aria-label="영화"></button>
+    <button data-k="alexa" style="left:49.30%;top:62.96%;width:38.50%;height:3.49%" aria-label="알렉사"></button>
+  </div>
   <div class="grip"><span>리모컨</span><button data-k="hide" aria-label="리모컨 접기 또는 펼치기"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg></button></div>
 </aside>
 <aside id="menu" class="float" aria-label="시연 메뉴">
-  <button data-k="person">사람 다가오기</button>
-  <button data-k="change">사람 변경 <span></span></button>
+  <div role="group" aria-labelledby="mg1"><h2 id="mg1">사용자 행동</h2><div><button data-k="change">사용자 변경 (게스트)</button><button data-k="range" aria-expanded="false" aria-controls="far">TV 시청 거리 (2m)</button><button data-k="person" aria-expanded="false" aria-controls="crowd">TV 앞에 사람 (1명)</button></div></div>
+  <div role="group" aria-labelledby="mg2"><h2 id="mg2">리모컨</h2><div><button data-k="remote">리모컨 변경 (신형)</button></div></div>
+  <div role="group" aria-labelledby="mg3"><h2 id="mg3">AI 구독</h2><div><button data-plan="0">Free</button><button data-plan="1">AI Plus</button></div></div>
+  <div role="group" aria-labelledby="mg4"><h2 id="mg4">제품군별 AI 최적화</h2><div><button data-tier="Low">Low</button><button data-tier="Mid">Mid</button><button data-tier="End">End</button></div></div>
+  <div id="crowd" class="pop" hidden role="group" aria-label="TV 앞에 있는 사람"><button data-n="0">없음</button><button data-n="1">1명</button><button data-n="2">2명</button><button data-n="4">4명 (아이 포함)</button></div>
+  <div id="far" class="pop" hidden role="group" aria-label="TV 시청 거리"><button data-n="0.5">0.5m</button><button data-n="2">2m</button><button data-n="10">10m</button></div>
 </aside>
 <aside id="bubble" class="float"><button type="button" aria-label="수정 요청 사항" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-5 0-8.5 3.1-8.5 7.2 0 2.4 1.2 4.4 3.2 5.7L6 20.5l4-2.3c.6.1 1.3.2 2 .2 5 0 8.5-3.1 8.5-7.2S17 4 12 4z"/><path d="M8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01" stroke-width="2.3"/></svg><b id="ncount" hidden></b></button></aside>
 <section id="notes" hidden aria-label="수정 요청 사항">
