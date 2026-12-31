@@ -42,9 +42,9 @@
 </main>
 <aside id="remote" class="float" aria-label="리모컨">
   <div class="body"></div>
-  <button data-k="vup" class="side l" style="top:10.7rem;height:3.9rem" aria-label="음량 높이기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></span></button>
-  <button data-k="vdown" class="side l low" style="top:14.6rem;height:3.9rem" aria-label="음량 낮추기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span></button>
-  <button data-k="power" class="side r one" style="top:11.4rem;height:5rem" aria-label="전원 및 지문 인식"><i></i><span class="pf"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"/></svg><b class="fp"></b></span></button>
+  <button data-k="vup" class="side l" style="top:calc(10.7rem*var(--r));height:calc(3.9rem*var(--r))" aria-label="음량 높이기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></span></button>
+  <button data-k="vdown" class="side l low" style="top:calc(14.6rem*var(--r));height:calc(3.9rem*var(--r))" aria-label="음량 낮추기"><i></i><span><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span></button>
+  <button data-k="power" class="side r one" style="top:calc(11.4rem*var(--r));height:calc(5rem*var(--r))" aria-label="전원 및 지문 인식"><i></i><span class="pf"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"/></svg><b class="fp"></b></span></button>
   <i class="halo"></i>
   <div class="pad">
     <button data-k="up" aria-label="위"><svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button>
@@ -54,12 +54,12 @@
     <button data-k="down" aria-label="아래"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
   </div>
   <i class="dot"></i>
-  <button data-k="back" class="k" style="left:1.35rem;top:15.7rem" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M8 5 3.5 9 8 13M3.5 9H16a4.5 4.5 0 0 1 0 9h-4"/></svg></button>
-  <button data-k="guide" class="k" style="right:1.35rem;top:15.7rem" aria-label="가이드"><svg viewBox="0 0 24 24"><path d="M3 5h5M11 5h10M3 9.5h5M11 9.5h10"/><text x="12" y="20.5" text-anchor="middle">GUIDE</text></svg></button>
+  <button data-k="back" class="k" style="left:calc(1.35rem*var(--r));top:calc(15.7rem*var(--r))" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M8 5 3.5 9 8 13M3.5 9H16a4.5 4.5 0 0 1 0 9h-4"/></svg></button>
+  <button data-k="guide" class="k" style="right:calc(1.35rem*var(--r));top:calc(15.7rem*var(--r))" aria-label="가이드"><svg viewBox="0 0 24 24"><path d="M3 5h5M11 5h10M3 9.5h5M11 9.5h10"/><text x="12" y="20.5" text-anchor="middle">GUIDE</text></svg></button>
   <button data-k="ai" class="k ai" aria-label="AI"><svg viewBox="0 0 48 48"><path d="M12 24.500C4.500 17 10 7 17 7C21 7 23 11 35.500 26.500C40 33 37.500 41 32 41S25.500 35 29 31.500L36 24.500C43.500 17 38 7 31 7C27 7 25 11 12.500 26.500C8 33 10.500 41 16 41S22.500 35 19 31.500Z"/></svg></button>
-  <button data-k="home" class="k" style="left:1.35rem;top:20.9rem" aria-label="홈"><svg viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.500 7.500M6 9.500V20h4v-5h4v5h4V9.500"/></svg></button>
-  <button data-k="num" class="k" style="right:1.35rem;top:20.9rem" aria-label="숫자 키"><svg viewBox="0 0 24 24"><text class="n" x="12" y="12" text-anchor="middle">123</text><path d="M6 17h.01M12 17h.01M18 17h.01" stroke-width="3"/></svg></button>
-  <em style="left:12.6rem;top:19.65rem">LIST</em><em style="left:8rem;top:22.7rem" class="b">AI</em><em style="left:12.6rem;top:24.9rem">AD/SAP</em>
+  <button data-k="home" class="k" style="left:calc(1.35rem*var(--r));top:calc(20.9rem*var(--r))" aria-label="홈"><svg viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.500 7.500M6 9.500V20h4v-5h4v5h4V9.500"/></svg></button>
+  <button data-k="num" class="k" style="right:calc(1.35rem*var(--r));top:calc(20.9rem*var(--r))" aria-label="숫자 키"><svg viewBox="0 0 24 24"><text class="n" x="12" y="12" text-anchor="middle">123</text><path d="M6 17h.01M12 17h.01M18 17h.01" stroke-width="3"/></svg></button>
+  <em style="left:calc(12.6rem*var(--r));top:calc(19.65rem*var(--r))">LIST</em><em style="left:calc(8rem*var(--r));top:calc(22.7rem*var(--r))" class="b">AI</em><em style="left:calc(12.6rem*var(--r));top:calc(24.9rem*var(--r))">AD/SAP</em>
   <div class="oldrc">
     <button data-k="power" style="left:9.86%;top:2.61%;width:21.60%;height:5.01%" aria-label="전원"></button>
     <button data-k="help" style="left:66.20%;top:2.61%;width:21.60%;height:5.01%" aria-label="도움말"></button>
@@ -105,7 +105,10 @@
   </form>
   <p id="nmsg" role="status" hidden></p>
   <p id="nempty">글을 불러오는 중이에요.</p>
-  <ul id="nlist"></ul>
+  <ul id="nlist" class="nl"></ul>
+  <div class="nbox" data-b="resolved"><button type="button" class="nfold" aria-expanded="false" aria-controls="nl-resolved"><span class="nbdg" data-s="resolved">해결됨</span><b>0</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><ul class="nl" id="nl-resolved" hidden></ul></div>
+  <div class="nbox" data-b="rejected"><button type="button" class="nfold" aria-expanded="false" aria-controls="nl-rejected"><span class="nbdg" data-s="rejected">리젝됨</span><b>0</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><ul class="nl" id="nl-rejected" hidden></ul></div>
+  <div class="nbox" data-b="deleted"><button type="button" class="nfold" aria-expanded="false" aria-controls="nl-deleted"><span class="nbdg" data-s="deleted">삭제됨</span><b>0</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><ul class="nl" id="nl-deleted" hidden></ul></div>
 </section>
 <input type="file" id="photos" accept="image/*" multiple hidden>
 <script src="art.js"></script>

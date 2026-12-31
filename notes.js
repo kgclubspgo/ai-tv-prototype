@@ -30,7 +30,7 @@ function packStore(db) {
       F.orderBy('at', 'desc').limit(1000).onSnapshot(on('f'), fail);
       R.orderBy('at', 'desc').limit(1000).onSnapshot(on('r'), () => {}); E.orderBy('at', 'desc').limit(1000).onSnapshot(on('e'), () => {});
     },
-    add: d => F.add({...d, at: Date.now()}), status: (id, status) => F.doc(id).update({status}),
+    add: d => F.add({...d, at: Date.now()}), status: (id, status) => F.doc(id).update({status, gone: status === 'deleted' ? Date.now() : null}),
     reply: (id, d) => R.add({...d, note: id, at: Date.now()}), react: (id, key, on) => on ? E.doc(key).set({note: id, at: Date.now()}) : E.doc(key).delete(),
     unreply: async (id, ids) => { for (const r of ids) await R.doc(r).delete(); },
     del: async id => { await F.doc(id).delete(); for (const [r, v] of docs('r')) if (v.note === id) await R.doc(r).delete(); for (const [r, v] of docs('e')) if (v.note === id) await E.doc(r).delete(); }
@@ -61,37 +61,38 @@ function fireStore() {
       };
       es.addEventListener('put', on(false)); es.addEventListener('patch', on(true)); es.onerror = () => { if (es.readyState === 2 && !got) fail(); };
     },
-    add: d => send(at(), 'POST', {...d, at: now}), status: async (id, status) => send(at('/' + id, await mine()), 'PATCH', {status}), del: async id => send(at('/' + id, await mine()), 'DELETE'),
+    add: d => send(at(), 'POST', {...d, at: now}), status: async (id, status) => send(at('/' + id, await mine()), 'PATCH', {status, gone: status === 'deleted' ? now : null}), del: async id => send(at('/' + id, me ? await mine() : ''), 'DELETE'), // 한 달 지난 글은 누가 열어도 지워진다
     reply: (id, d) => send(at(`/${id}/replies`), 'POST', {...d, at: now}), react: async (id, key, on) => send(at(`/${id}/reacts/${key}`, await mine()), on ? 'PUT' : 'DELETE', on || undefined),
     unreply: async (id, ids) => { const a = await mine(); for (const r of ids) await send(at(`/${id}/replies/${r}`, a), 'DELETE'); }
   };
 }
 
 const rows = new Map(); let db = null;
-const LABEL = {rejected: '리젝', resolved: '해결'}, EMO = {up: ['따봉', '👍'], yep: ['넵', '<i class="yep">넵</i>']};
+const LABEL = {rejected: '리젝', resolved: '해결', deleted: '삭제'}, MONTH = 30 * 864e5, SURE = {purge: '완전 삭제', del: '삭제'}, swept = new Set(),
+  lists = {open: list, resolved: $('#nl-resolved'), rejected: $('#nl-rejected'), deleted: $('#nl-deleted')}, EMO = {up: ['따봉', '👍'], yep: ['넵', '<i class="yep">넵</i>']};
 const who = (() => { const n = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0'); try { return localStorage['tv-who'] ||= n() + n(); } catch { return n() + n(); } })(); // 내 반응을 알아보는 이 브라우저의 번호
 const when = t => new Date(t).toLocaleString('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-const shut = el => { if (!el) return; const o = el.querySelector(':scope>.nopt'), d = el.querySelector(':scope>.nact [data-s=del],:scope>.nbar [data-s=del]'); if (o) { o.setAttribute('aria-expanded', false); el.querySelector(':scope>.nact').hidden = true; } d.textContent = '삭제'; delete el.dataset.sure; };
+const shut = el => { if (!el) return; const o = el.querySelector(':scope>.nopt'), d = el.querySelector(':scope>.nact [data-s=purge],:scope>.nbar [data-s=del]'); if (o) { o.setAttribute('aria-expanded', false); el.querySelector(':scope>.nact').hidden = true; } d.textContent = SURE[d.dataset.s]; delete el.dataset.sure; };
 const place = (ul, li, prev) => { const at = prev ? prev.nextSibling : ul.firstChild; if (at !== li) ul.insertBefore(li, at); return li; };
 
 /* 따봉과 넵은 관리자만 누른다. 남긴 반응은 누구에게나 보인다 */
-const lock = () => { const g = box.classList.contains('guest'); list.querySelectorAll('[data-e]').forEach(b => b.disabled = g); };
+const lock = () => { const g = box.classList.contains('guest'); box.querySelectorAll('[data-e]').forEach(b => b.disabled = g); };
 /* 글 하나 또는 답변 하나. note는 글 번호, rid는 답변 번호(글이면 없음) */
 function row(note, rid) {
   const li = document.createElement('li'), key = rid || note; li.className = rid ? 'nrep' : 'nitem';
-  li.innerHTML = `<div class="nb"><p></p><small></small></div>${rid ? '' : '<button type="button" class="nopt" aria-expanded="false">옵션</button><span class="nact" hidden><button type="button" data-s="rejected">리젝</button><button type="button" data-s="resolved">해결</button><button type="button" data-s="del">삭제</button></span>'}
+  li.innerHTML = `<div class="nb"><p></p><small></small></div>${rid ? '' : '<button type="button" class="nopt" aria-expanded="false">옵션</button><span class="nact" hidden><button type="button" data-s="rejected">리젝</button><button type="button" data-s="resolved">해결</button><button type="button" data-s="deleted">삭제</button><button type="button" data-s="open">되살리기</button><button type="button" data-s="purge">완전 삭제</button></span>'}
     <div class="nbar">${Object.entries(EMO).map(([k, [n, e]]) => `<button type="button" class="no" data-e="${k}" aria-label="${n}" aria-pressed="false">${e}<b></b></button>`).join('')}<button type="button" class="nre">답변</button>${rid ? '<button type="button" class="ndel" data-s="del">삭제</button>' : ''}</div><ul class="nsub"></ul>`;
   li.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || b.closest('li') !== li || b.closest('form') || li.busy) return;
     if (b.className === 'nopt') { const on = li.querySelector('.nact').hidden; rows.forEach(shut); if (on) { b.setAttribute('aria-expanded', true); li.querySelector('.nact').hidden = false; } return; }
     if (b.className === 'nre') return answer(li, note, rid);
     const s = b.dataset.s, k = b.dataset.e;
-    if (s === 'del' && !li.dataset.sure) { li.dataset.sure = 1; b.textContent = '한 번 더 누르면 삭제'; return; }
+    if (SURE[s] && !li.dataset.sure) { li.dataset.sure = 1; b.textContent = `한 번 더 누르면 ${SURE[s]}`; return; }
     li.busy = true; say('');
     try {
       if (k) { await db.react(note, `${key}~${k}~${who}`, b.getAttribute('aria-pressed') !== 'true'); }
-      else if (s === 'del') { await (rid ? db.unreply(note, [rid, ...li.kids]) : db.del(note)); text.focus({preventScroll: true}); }
-      else { await db.status(note, li.dataset.s === s ? 'open' : s); shut(li); li.querySelector('.nopt').focus(); }
+      else if (SURE[s]) { await (rid ? db.unreply(note, [rid, ...li.kids]) : db.del(note)); text.focus({preventScroll: true}); }
+      else { await db.status(note, li.dataset.s === s ? 'open' : s); shut(li); (li.offsetParent ? li.querySelector('.nopt') : text).focus({preventScroll: true}); }
     } catch (x) { say(why(x)); }
     li.busy = false;
   });
@@ -116,18 +117,21 @@ af.addEventListener('submit', async e => {
 });
 
 function draw(notes) {
-  const seen = new Set(); let open = 0, prev = null;
+  const seen = new Set(); const prev = {}, n = {open: 0, resolved: 0, rejected: 0, deleted: 0};
+  // 삭제한 지 한 달이 지난 글은 보여주지 않고 저장소에서도 지운다
+  notes = notes.filter(([id, v]) => { if (v.status !== 'deleted' || !(v.gone < Date.now() - MONTH)) return true; if (!swept.has(id)) { swept.add(id); Promise.resolve(db.del(id)).catch(() => {}); } });
   const get = (note, rid) => { const k = rid || note; seen.add(k); let li = rows.get(k); if (!li) rows.set(k, li = row(note, rid)); return li; };
   const fill = (li, v, tail, reacts, to) => {
     const p = li.querySelector('p'), t = String(v.text ?? ''); p.textContent = t; if (to) { const s = document.createElement('span'); s.textContent = '@' + to + ' '; p.prepend(s); }
     li.querySelector('small').textContent = [v.name || (li.className === 'nitem' ? '요청자 없음' : '이름 없음'), v.at && when(v.at), tail].filter(Boolean).join(' · ');
     for (const k in EMO) { const all = reacts.filter(r => r[1] === k), b = li.querySelector(`:scope>.nbar [data-e=${k}]`); b.querySelector('b').textContent = all.length || ''; b.classList.toggle('no', !all.length); b.setAttribute('aria-pressed', all.some(r => r[2] === who)); b.setAttribute('aria-label', `${EMO[k][0]} ${all.length}개`); }
   };
-  for (const [id, v] of notes.sort((a, b) => b[1].at - a[1].at)) {
-    const s = LABEL[v.status] ? v.status : 'open', li = get(id), reps = Object.entries(v.replies || {}).filter(([, r]) => typeof r?.text === 'string').sort((a, b) => a[1].at - b[1].at), R = new Map(reps); if (s === 'open') open++;
+  for (const [id, v] of notes.sort((a, b) => (b[1].gone || b[1].at) - (a[1].gone || a[1].at))) {
+    const s = LABEL[v.status] ? v.status : 'open', li = get(id), reps = Object.entries(v.replies || {}).filter(([, r]) => typeof r?.text === 'string').sort((a, b) => a[1].at - b[1].at), R = new Map(reps); n[s]++;
     const re = {}; for (const k in v.reacts || {}) { const r = k.split('~'); (re[r[0]] ||= []).push(r); }
-    li.dataset.s = s; fill(li, v, LABEL[s], re[id] || []); prev = place(list, li, prev);
-    for (const k in LABEL) li.querySelector(`[data-s=${k}]`).textContent = LABEL[k] + (k === s ? ' 취소' : '');
+    li.dataset.s = s; fill(li, v, s === 'deleted' && v.gone ? `${Math.max(1, Math.ceil((v.gone + MONTH - Date.now()) / 864e5))}일 뒤 완전 삭제` : '', re[id] || []); prev[s] = place(lists[s], li, prev[s]);
+    const g = document.createElement('span'); g.className = 'nbdg'; g.dataset.s = s; g.textContent = LABEL[s] + '됨'; if (s !== 'open') li.querySelector('small').prepend(g);
+    for (const k of ['rejected', 'resolved']) li.querySelector(`.nact [data-s=${k}]`).textContent = LABEL[k] + (k === s ? ' 취소' : '');
     // 답변은 글 아래, 답변의 답변은 그 답변 아래에 모인다. 더 깊은 답변은 누구에게 쓴 글인지 이름을 붙인다
     const root = r => { let k = r; for (let n = 0; n < 99 && R.has(R.get(k).to); n++) k = R.get(k).to; return k; }, ends = new Map(), kids = new Map(); let end = null;
     for (const [rid, r] of reps) for (let k = r.to, n = 0; R.has(k) && n < 99; k = R.get(k).to, n++) kids.set(k, [...kids.get(k) || [], rid]);
@@ -138,7 +142,9 @@ function draw(notes) {
     }
   }
   for (const [id, li] of rows) if (!seen.has(id)) { li.remove(); rows.delete(id); }
-  lock(); $('#nempty').hidden = notes.length > 0; $('#nempty').textContent = '아직 등록된 요청이 없어요.';
+  lock(); $('#nempty').hidden = n.open > 0; $('#nempty').textContent = notes.length ? '새로 확인할 요청이 없어요.' : '아직 등록된 요청이 없어요.';
+  for (const k in LABEL) box.querySelector(`[data-b=${k}] b`).textContent = n[k];
+  const open = n.open;
   cnt.textContent = open; cnt.hidden = !open; bub.setAttribute('aria-label', `수정 요청 사항, 확인할 글 ${open}개`);
 }
 
@@ -181,6 +187,8 @@ form.addEventListener('submit', async e => {
   save.disabled = false; save.textContent = '저장'; text.focus();
 });
 const show = on => { box.hidden = !on; bub.setAttribute('aria-expanded', on); if (on) text.focus(); else bub.focus(); };
+/* 해결됨, 리젝됨, 삭제됨은 접어 두고 하나씩 펼친다 */
+box.querySelectorAll('.nfold').forEach(b => b.addEventListener('click', () => { const on = b.getAttribute('aria-expanded') !== 'true'; box.querySelectorAll('.nfold').forEach(x => { const o = on && x === b; x.setAttribute('aria-expanded', o); x.nextElementSibling.hidden = !o; }); }));
 bub.addEventListener('click', () => show(box.hidden)); $('#nclose').addEventListener('click', () => show(false));
 /* 글을 쓰는 동안 키가 TV 리모컨으로 가지 않게 */
 for (const el of [box, $('#bubble')]) el.addEventListener('keydown', e => { if (el === box || e.key === 'Enter' || e.key === ' ') e.stopPropagation(); if (el === box && e.key === 'Escape' && !e.isComposing) show(false); });

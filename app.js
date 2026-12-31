@@ -458,7 +458,7 @@ function dodge() { // 리모컨을 끌어서 TV 아래쪽 가장자리에 겹치
   const r = $('#remote').getBoundingClientRect(), t = tv.getBoundingClientRect(), W = t.width, on = !tall.matches && !document.body.classList.contains('norm') && r.bottom > t.top + t.height * .5 && r.top < t.bottom && r.right > t.left && r.left < t.right;
   tv.style.setProperty('--dr', on && r.left > t.left + W * .7 ? t.right - r.left + 'px' : '0px'); tv.style.setProperty('--dl', on && r.right < t.left + W * .3 ? r.right - t.left + 'px' : '0px');
 }
-const settle = () => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); const mh = $('#menu').offsetHeight; document.body.style.setProperty('--mh', mh + 'px'); document.body.style.setProperty('--z', Math.max(1, Math.min(3.6, (innerHeight - tv.getBoundingClientRect().bottom - 9 * rem - 52 - mh) / ((classic ? 66 : 49) * rem)))); panels.forEach(restore); dodge(); };
+const settle = () => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); const mh = $('#menu').offsetHeight; document.body.style.setProperty('--mh', mh + 'px'); document.body.style.setProperty('--z', Math.max(1, Math.min(3.6, (innerHeight - tv.getBoundingClientRect().bottom - 9 * rem - 36 - mh) / ((classic ? 66 : 49) * rem)))); panels.forEach(restore); dodge(); };
 for (const p of panels) {
   let d = null, moved = false;
   p.addEventListener('pointerdown', e => { if (e.button || tall.matches) return; const r = p.getBoundingClientRect(); d = {x: e.clientX, y: e.clientY, dx: e.clientX - r.x, dy: e.clientY - r.y}; moved = false; });
